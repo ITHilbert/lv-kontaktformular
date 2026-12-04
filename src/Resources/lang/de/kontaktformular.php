@@ -13,6 +13,6 @@ return [
     */
     'nachricht_zu_kurz' => 'Bitte beschreiben Sie Ihr Anliegen in mindestens 10 Zeichen und mehr als einem Wort.',
     'nachricht_pflicht' => 'Bitte geben Sie eine Nachricht ein.',
-    'btn-back'   => 'Zurück',
+    'btn-back' => 'Zurück',
 
 ];

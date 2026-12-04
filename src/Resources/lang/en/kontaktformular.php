@@ -13,6 +13,6 @@ return [
     */
     'nachricht_zu_kurz' => 'Please describe your request in at least 10 characters and more than one word.',
     'nachricht_pflicht' => 'Please enter a message.',
-    'btn-back'   => 'Back',
+    'btn-back' => 'Back',
 
 ];
