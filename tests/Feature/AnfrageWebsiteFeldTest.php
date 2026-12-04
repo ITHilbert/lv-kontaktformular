@@ -129,6 +129,22 @@ final class AnfrageWebsiteFeldTest extends TestCase
     /**
      * @param  array<string, mixed>  $daten
      */
+    private function assertValidierungsfehler(array $daten, string $grund): void
+    {
+        $zeilen = DB::table('kontaktformular')->count();
+        $mails = $this->mailAnzahl();
+
+        $this->from('http://localhost/kontakt')->post(route('anfrage'), $daten)
+            ->assertRedirect('http://localhost/kontakt')
+            ->assertSessionHasErrors('Nachricht');
+
+        $this->assertSame($zeilen, DB::table('kontaktformular')->count(), "Datensatz trotz Fehler: {$grund}");
+        $this->assertSame($mails, $this->mailAnzahl(), "Mail trotz Fehler: {$grund}");
+    }
+
+    /**
+     * @param  array<string, mixed>  $daten
+     */
     private function assertBotSeite(array $daten, string $grund): void
     {
         $zeilen = DB::table('kontaktformular')->count();
@@ -523,8 +539,8 @@ final class AnfrageWebsiteFeldTest extends TestCase
     // AK7 — Standard nachricht_pflicht=true
     // ------------------------------------------------------------------
 
-    // AK7
-    public function test_nachricht_pflicht_standard_leitet_ohne_nachricht_zur_bot_seite(): void
+    // AK7 (geändert #2898: Validierungsfehler statt Bot-Seite)
+    public function test_nachricht_pflicht_standard_ohne_nachricht_ergibt_validierungsfehler(): void
     {
         // Gegenprobe: mit Nachricht wird gespeichert (Standard, nichts gesetzt)
         $this->sendeAnfrage($this->anfrage());
@@ -535,11 +551,11 @@ final class AnfrageWebsiteFeldTest extends TestCase
             if ($nachricht !== null) {
                 $daten['Nachricht'] = $nachricht;
             }
-            $this->assertBotSeite($daten, 'Standard, Nachricht '.var_export($nachricht, true));
+            $this->assertValidierungsfehler($daten, 'Standard, Nachricht '.var_export($nachricht, true));
         }
 
         config()->set('kontaktformular.nachricht_pflicht', true);
-        $this->assertBotSeite($this->anfrage(['Nachricht' => '']), 'explizit true');
+        $this->assertValidierungsfehler($this->anfrage(['Nachricht' => '']), 'explizit true');
     }
 
     // ------------------------------------------------------------------
@@ -573,7 +589,7 @@ final class AnfrageWebsiteFeldTest extends TestCase
     {
         $daten = $this->anfrage(['Nachricht' => '          ']);
 
-        $this->assertBotSeite($daten, 'Pflicht an');
+        $this->assertValidierungsfehler($daten, 'Pflicht an');
 
         config()->set('kontaktformular.nachricht_pflicht', false);
         $this->sendeAnfrage($daten);
@@ -584,17 +600,17 @@ final class AnfrageWebsiteFeldTest extends TestCase
     // AK9 — gefüllte Nachricht und Honeypot
     // ------------------------------------------------------------------
 
-    // AK9
-    public function test_gefuellte_zu_kurze_oder_leerzeichenlose_nachricht_bleibt_bot_auch_ohne_pflicht(): void
+    // AK9 (geändert #2898: kurze Nachricht wird ohne Pflicht angenommen)
+    public function test_gefuellte_zu_kurze_oder_leerzeichenlose_nachricht_wird_ohne_pflicht_angenommen(): void
     {
         config()->set('kontaktformular.nachricht_pflicht', false);
 
-        // Gegenprobe: leer geht durch, gültig geht durch
         $this->sendeAnfrage($this->anfrage(['Nachricht' => '']));
         $this->sendeAnfrage($this->anfrage());
-
-        $this->assertBotSeite($this->anfrage(['Nachricht' => 'zu kurz']), 'kürzer als 10 Zeichen');
-        $this->assertBotSeite($this->anfrage(['Nachricht' => 'ohneleerzeichenundlang']), 'ohne Leerzeichen');
+        $this->sendeAnfrage($this->anfrage(['Nachricht' => 'zu kurz']));
+        $this->assertSame('zu kurz', DB::table('kontaktformular')->orderByDesc('id')->value('nachricht'));
+        $this->sendeAnfrage($this->anfrage(['Nachricht' => 'ohneleerzeichenundlang']));
+        $this->assertSame('ohneleerzeichenundlang', DB::table('kontaktformular')->orderByDesc('id')->value('nachricht'));
     }
 
     // AK9
