@@ -19,7 +19,8 @@
         </template>
 
         <label for="contact_nachricht" class="font-weight-bold">{{ nachrichtPflicht ? 'Ihre Nachricht *' : 'Ihre Nachricht (optional)' }}</label>
-        <textarea rows="4" class="form-control" name="Nachricht" id="contact_nachricht" placeholder="Hier Ihre Nachricht eingeben ..." autocomplete="off" v-bind:required="nachrichtPflicht" toolparamdescription="Text der Nachricht bzw. Anfrage."></textarea><br>
+        <textarea rows="4" class="form-control" name="Nachricht" id="contact_nachricht" placeholder="Hier Ihre Nachricht eingeben ..." autocomplete="off" v-bind:required="nachrichtPflicht" ref="nachricht" v-on:input="nachrichtGeaendert" toolparamdescription="Text der Nachricht bzw. Anfrage."></textarea>
+        <div v-if="fehlerNachricht" class="invalid-feedback d-block">{{ fehlerNachricht }}</div><br>
 
         <label for="contact_file_upload" class="font-weight-bold">Datei Anhängen (optional)<br>
         <input type="file" name="Datei" id="contact_file_upload" /></label><br>
@@ -36,6 +37,7 @@
 
 <script>
 import { erzeugeTokenAuffrischer } from './tokenAuffrischen.mjs';
+import { nachrichtFehler } from './nachrichtPruefen.mjs';
 
 export default {
     props: {
@@ -53,6 +55,10 @@ export default {
             default: '',
         },
         'toolDescription': {
+            type: String,
+            default: '',
+        },
+        'fehlerNachricht': {
             type: String,
             default: '',
         },
@@ -80,10 +86,22 @@ export default {
                 this.absender.zuruecksetzen();
             }
         },
+        nachrichtGeaendert() {
+            this.$refs.nachricht.setCustomValidity('');
+        },
         einwilligungGeaendert() {
             this.$refs.einwilligung.setCustomValidity('');
         },
         absenden() {
+            const nachricht = this.$refs.nachricht;
+            if (nachricht) {
+                const meldung = nachrichtFehler(nachricht.value, this.nachrichtPflicht);
+                nachricht.setCustomValidity(meldung);
+                if (meldung) {
+                    nachricht.reportValidity();
+                    return;
+                }
+            }
             const einwilligung = this.$refs.einwilligung;
             if (einwilligung) {
                 if (!einwilligung.checked) {

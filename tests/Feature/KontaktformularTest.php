@@ -105,11 +105,12 @@ final class KontaktformularTest extends TestCase
         Mail::assertNothingSent();
     }
 
-    public function test_kurze_nachricht_wird_als_bot_behandelt(): void
+    // #2898: Validierungsfehler statt stiller Bot-Seite
+    public function test_kurze_nachricht_ergibt_validierungsfehler(): void
     {
         Mail::fake();
 
-        $response = $this->post(route('anfrage'), [
+        $response = $this->from('http://localhost/kontakt')->post(route('anfrage'), [
             'Name' => 'Spam',
             'Email' => 'spam@example.com',
             'Nachricht' => 'kurz',
@@ -117,7 +118,7 @@ final class KontaktformularTest extends TestCase
             'site' => 'http://localhost',
         ]);
 
-        $response->assertRedirect(route('danke_bot_formular'));
+        $response->assertRedirect('http://localhost/kontakt')->assertSessionHasErrors('Nachricht');
         $this->assertDatabaseCount('kontaktformular', 0);
         Mail::assertNothingSent();
     }

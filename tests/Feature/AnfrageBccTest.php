@@ -328,7 +328,7 @@ final class AnfrageBccTest extends TestCase
         $this->assertTrue(Mail::sent(Anfrage::class)->first()->hasBcc('lead@example.com'));
 
         $this->post(route('anfrage'), ['Nachricht' => 'kurz'] + $this->gueltigeAnfrage())
-            ->assertRedirect(route('danke_bot_formular'));
+            ->assertSessionHasErrors('Nachricht');
 
         $this->assertCount(1, Mail::sent(Anfrage::class));
         $this->assertDatabaseCount('kontaktformular', 1);

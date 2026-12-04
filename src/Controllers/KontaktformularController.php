@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ITHilbert\Kontaktformular\Controllers;
 
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,15 +38,12 @@ final class KontaktformularController extends Controller
         }
 
         $nachricht = trim((string) $nachrichtRoh);
-        if (($nachrichtPflicht || $nachricht !== '') && (strlen($nachricht) < 10 || strpos($nachricht, ' ') === false)) {
-            return redirect()->route('danke_bot_formular');
-        }
 
         $regeln = [
             'Name' => 'required|string|max:255',
             'Email' => 'required|email|max:255',
             'Telefon' => 'nullable|string|max:50',
-            'Nachricht' => $nachrichtPflicht ? 'required|string' : 'nullable|string',
+            'Nachricht' => $nachrichtPflicht ? ['required', 'string', $this->nachrichtAusreichend(...)] : 'nullable|string',
             'datenverarbeitung' => 'required|accepted',
             'site' => 'required|string|max:2048',
             'Datei' => 'nullable|file|max:10240|mimes:pdf,jpg,png,zip,doc,docx,xls,xlsx',
@@ -53,7 +51,9 @@ final class KontaktformularController extends Controller
         if ($feldWebsite) {
             $regeln['Website'] = 'nullable|string|max:2048';
         }
-        $validated = $request->validate($regeln);
+        $validated = $request->validate($regeln, [
+            'Nachricht.required' => trans('kontaktformular::kontaktformular.nachricht_pflicht'),
+        ]);
 
         $kontakt = new Kontaktformular;
         $kontakt->name = $validated['Name'];
@@ -86,6 +86,17 @@ final class KontaktformularController extends Controller
         }
 
         return redirect()->route('danke_formular');
+    }
+
+    /**
+     * Pflicht-Nachricht: mindestens 10 Zeichen und ein Leerzeichen (gleiche Regel in Vue/nachrichtPruefen.mjs).
+     */
+    private function nachrichtAusreichend(string $attribut, mixed $wert, Closure $fehler): void
+    {
+        $text = trim((string) $wert);
+        if (mb_strlen($text) < 10 || ! str_contains($text, ' ')) {
+            $fehler(trans('kontaktformular::kontaktformular.nachricht_zu_kurz'));
+        }
     }
 
     /**
