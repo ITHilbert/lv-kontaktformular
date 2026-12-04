@@ -267,33 +267,107 @@ final class LoeschfristTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string, mixed}>
+     * @return array<string, array{mixed}>
      */
-    public static function ungueltigeWerte(): array
+    public static function ungueltigeFristen(): array
     {
         return [
-            'dateien null' => ['dateien_loeschen_nach_tagen', 0],
-            'dateien negativ' => ['dateien_loeschen_nach_tagen', -5],
-            'dateien text' => ['dateien_loeschen_nach_tagen', 'abc'],
-            'dateien kommazahl' => ['dateien_loeschen_nach_tagen', 1.5],
-            'anfragen null' => ['anfragen_loeschen_nach_tagen', 0],
-            'anfragen negativ' => ['anfragen_loeschen_nach_tagen', -5],
-            'anfragen text' => ['anfragen_loeschen_nach_tagen', 'abc'],
-            'anfragen kommazahl' => ['anfragen_loeschen_nach_tagen', 1.5],
+            'null' => [0],
+            'negativ' => [-5],
+            'text' => ['abc'],
+            'kommazahl' => [1.5],
+            'knapp ueber obergrenze' => [3651],
+            'knapp ueber obergrenze als text' => ['3651'],
+            'php_int_max' => [PHP_INT_MAX],
         ];
     }
 
-    // Randfall: ungültiger Wert
-    // AK4
-    #[DataProvider('ungueltigeWerte')]
-    public function test_ungueltiger_wert_bricht_ab_und_loescht_nichts(string $schluessel, mixed $wert): void
+    // Randfall: ungültige Dateifrist → nichts wird gelöscht
+    // AK5
+    #[DataProvider('ungueltigeFristen')]
+    public function test_ungueltige_dateifrist_bricht_ab_und_loescht_nichts(mixed $wert): void
     {
-        config()->set('kontaktformular.'.$schluessel, $wert);
+        config()->set('kontaktformular.dateien_loeschen_nach_tagen', $wert);
+        config()->set('kontaktformular.anfragen_loeschen_nach_tagen', 60);
+        $alt = $this->anfrage(500, 'hash-alt');
+        $jung = $this->anfrage(1, 'hash-jung');
+
+        $this->artisan('kontaktformular:delete_old_files')
+            ->expectsOutputToContain('Ungültige Löschfrist')
+            ->assertFailed();
+
+        $this->assertDatabaseHas('kontaktformular', ['id' => $alt->id, 'file_deleted_at' => null]);
+        $this->assertDatabaseHas('kontaktformular', ['id' => $jung->id, 'file_deleted_at' => null]);
+        $this->assertFileExists($this->dateiPfad('hash-alt'));
+        $this->assertFileExists($this->dateiPfad('hash-jung'));
+    }
+
+    // Randfall: ungültige Anfragenfrist → keine Anfrage gelöscht, Anhänge nach Dateifrist schon
+    // AK5
+    // AK6
+    #[DataProvider('ungueltigeFristen')]
+    public function test_ungueltige_anfragenfrist_loescht_keine_anfrage_aber_alte_anhaenge(mixed $wert): void
+    {
+        config()->set('kontaktformular.dateien_loeschen_nach_tagen', 30);
+        config()->set('kontaktformular.anfragen_loeschen_nach_tagen', $wert);
+        $alt = $this->anfrage(500, 'hash-alt');
+        $jung = $this->anfrage(1, 'hash-jung');
+
+        $this->artisan('kontaktformular:delete_old_files')
+            ->expectsOutputToContain('Ungültige Löschfrist')
+            ->assertFailed();
+
+        $this->assertDatabaseHas('kontaktformular', ['id' => $alt->id]);
+        $this->assertDatabaseHas('kontaktformular', ['id' => $jung->id, 'file_deleted_at' => null]);
+        $this->assertNotNull($alt->fresh()->file_deleted_at);
+        $this->assertFileDoesNotExist($this->dateiPfad('hash-alt'));
+        $this->assertFileExists($this->dateiPfad('hash-jung'));
+    }
+
+    // Randfall: beide Fristen ungültig → wie bisher nichts gelöscht
+    // AK6
+    public function test_ungueltige_anfragen_und_dateifrist_loeschen_nichts(): void
+    {
+        config()->set('kontaktformular.dateien_loeschen_nach_tagen', PHP_INT_MAX);
+        config()->set('kontaktformular.anfragen_loeschen_nach_tagen', PHP_INT_MAX);
         $alt = $this->anfrage(500, 'hash-alt');
 
-        $this->artisan('kontaktformular:delete_old_files')->assertFailed();
+        $this->artisan('kontaktformular:delete_old_files')
+            ->expectsOutputToContain('Ungültige Löschfrist')
+            ->assertFailed();
 
         $this->assertDatabaseHas('kontaktformular', ['id' => $alt->id, 'file_deleted_at' => null]);
         $this->assertFileExists($this->dateiPfad('hash-alt'));
+    }
+
+    // Grenzwert: 3650 ist gültig
+    // AK5
+    public function test_anfragenfrist_3650_ist_gueltig_und_loescht_nur_aeltere(): void
+    {
+        config()->set('kontaktformular.dateien_loeschen_nach_tagen', 3650);
+        config()->set('kontaktformular.anfragen_loeschen_nach_tagen', 3650);
+        $aelter = $this->anfrage(3651);
+        $juenger = $this->anfrage(3649);
+
+        $this->artisan('kontaktformular:delete_old_files')->assertSuccessful();
+
+        $this->assertDatabaseMissing('kontaktformular', ['id' => $aelter->id]);
+        $this->assertDatabaseHas('kontaktformular', ['id' => $juenger->id]);
+    }
+
+    // Grenzwert: 3650 ist gültig
+    // AK5
+    public function test_dateifrist_3650_ist_gueltig_und_loescht_nur_aeltere_anhaenge(): void
+    {
+        config()->set('kontaktformular.dateien_loeschen_nach_tagen', 3650);
+        $aelter = $this->anfrage(3651, 'hash-aelter');
+        $juenger = $this->anfrage(3649, 'hash-juenger');
+
+        $this->artisan('kontaktformular:delete_old_files')->assertSuccessful();
+
+        $this->assertNotNull($aelter->fresh()->file_deleted_at);
+        $this->assertFileDoesNotExist($this->dateiPfad('hash-aelter'));
+        $this->assertNull($juenger->fresh()->file_deleted_at);
+        $this->assertFileExists($this->dateiPfad('hash-juenger'));
     }
 }

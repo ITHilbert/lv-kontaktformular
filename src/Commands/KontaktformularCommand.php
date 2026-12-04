@@ -10,6 +10,8 @@ use ITHilbert\Kontaktformular\Models\Kontaktformular;
 
 final class KontaktformularCommand extends Command
 {
+    private const MAX_TAGE = 3650;
+
     protected $signature = 'kontaktformular:delete_old_files';
 
     protected $description = 'Löscht Anhänge und optional Anfragen des Kontaktformulars nach den konfigurierten Fristen.';
@@ -19,16 +21,20 @@ final class KontaktformularCommand extends Command
         $dateiFrist = $this->tage(config('kontaktformular.dateien_loeschen_nach_tagen'), false);
         $anfrageFrist = $this->tage(config('kontaktformular.anfragen_loeschen_nach_tagen'), true);
 
-        if ($dateiFrist === false || $anfrageFrist === false) {
-            $this->error('Ungültige Löschfrist: erlaubt sind positive ganze Zahlen (Anfragenfrist zusätzlich leer). Es wurde nichts gelöscht.');
+        if ($dateiFrist === false) {
+            $this->error('Ungültige Löschfrist für Anhänge: erlaubt sind ganze Zahlen von 1 bis '.self::MAX_TAGE.'. Es wurde nichts gelöscht.');
 
             return self::FAILURE;
+        }
+
+        if ($anfrageFrist === false) {
+            $this->error('Ungültige Löschfrist für Anfragen: erlaubt sind ganze Zahlen von 1 bis '.self::MAX_TAGE.' oder leer. Es wurden keine Anfragen gelöscht.');
         }
 
         $anhaenge = 0;
         $anfragen = 0;
 
-        if ($anfrageFrist !== null) {
+        if (is_int($anfrageFrist)) {
             $alte = Kontaktformular::where('created_at', '<', now()->subDays($anfrageFrist))->get();
 
             foreach ($alte as $anfrage) {
@@ -55,7 +61,7 @@ final class KontaktformularCommand extends Command
         $this->info("Gelöschte Anhänge: {$anhaenge}");
         $this->info("Gelöschte Anfragen: {$anfragen}");
 
-        return self::SUCCESS;
+        return $anfrageFrist === false ? self::FAILURE : self::SUCCESS;
     }
 
     /**
@@ -71,7 +77,7 @@ final class KontaktformularCommand extends Command
             return false;
         }
 
-        $tage = filter_var($wert, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $tage = filter_var($wert, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => self::MAX_TAGE]]);
 
         return $tage === false ? false : $tage;
     }

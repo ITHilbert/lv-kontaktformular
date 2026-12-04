@@ -10,10 +10,13 @@ Anlass: it-hilbert.com, Löschfrist 1 Monat (User, 2026-10-21).
 - **AK3 — Anhänge nach eigener Frist:** Gegeben `dateien_loeschen_nach_tagen = M` — Wenn der Command läuft — Dann sind Anhänge älter als M Tage gelöscht und `file_deleted_at` gesetzt; der Datensatz bleibt (sofern AK2 ihn nicht löscht).
 - **AK4 — Rückmeldung:** Wenn der Command läuft — Dann nennt er die Zahl gelöschter Anhänge und Anfragen und endet mit Exit-Code 0.
 
+- **AK5 — Obergrenze (#2860):** Gegeben `dateien_loeschen_nach_tagen` oder `anfragen_loeschen_nach_tagen` über 3650 (auch `PHP_INT_MAX`) — Wenn der Command läuft — Dann gilt der Wert als ungültig wie 0, negative Werte und Text: Meldung „Ungültige Löschfrist …“, Exit-Code 1, mit dieser Frist wird nichts gelöscht. 3650 ist gültig. *Anlass:* `now()->subDays(PHP_INT_MAX)` lief über und löschte alle Anfragen mit Exit 0 (homepage-betreuung.com, #2855).
+- **AK6 — Anhänge trotz ungültiger Anfragenfrist (#2860):** Gegeben eine ungültige `anfragen_loeschen_nach_tagen` und eine gültige `dateien_loeschen_nach_tagen` — Wenn der Command läuft — Dann werden keine Anfragen gelöscht, die Anhänge nach der Dateifrist aber schon; der Command meldet den Fehler und endet mit Exit-Code 1. Ist die Dateifrist ungültig, wird wie bisher nichts gelöscht.
+
 ## Randfälle
 - Anhang-Datei fehlt bereits → kein Fehler, Datensatz wird trotzdem behandelt.
 - `anfragen_loeschen_nach_tagen` kleiner als `dateien_loeschen_nach_tagen` → Anfrage samt Anhang wird nach der kürzeren Frist gelöscht.
-- Ungültiger Wert (0, negativ, kein Integer) → Command bricht mit verständlicher Meldung und Exit-Code ≠ 0 ab, löscht nichts.
+- Ungültiger Wert (0, negativ, kein Integer, über 3650) → Command meldet verständlich und endet mit Exit-Code 1 (Einzelheiten AK5, AK6).
 
 ## Nicht-Ziele
 - Einplanen im Scheduler (macht jedes Projekt selbst).
