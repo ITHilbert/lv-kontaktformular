@@ -20,6 +20,7 @@
 - Eigene `pint.json` fürs Paket (Host-Preset meldet Paketstil)
 
 ## Fertig
+- [kurze-nachricht](kurze-nachricht/plan.md) — #2898 kurze Nachricht nicht still verwerfen: Kann-Angabe angenommen, Pflicht als Validierungsfehler am Feld (Spec anfrage-website-feld AK7, AK9, AK15–AK17) — 2.4.3
 - [webmcp-formular](webmcp-formular/spec.md) — #1425 WebMCP-Attribute am Formular für KI-Agenten (toolname, tooldescription, toolparamdescription, Einwilligung per JS) — gemergt 2026-11-17 (2.4.0)
 - [mailversand](mailversand/spec.md) — #316 Versandfehler nach gespeicherter Anfrage: Danke-Seite statt 500, Fehler gemeldet (2026-11-02)
 - [herkunft-schalter](herkunft-schalter/spec.md) — #110 Herkunftserfassung per Config abschaltbar (`herkunft_erfassen`) (2026-11-02)

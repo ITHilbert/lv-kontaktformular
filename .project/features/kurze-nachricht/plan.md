@@ -2,7 +2,7 @@
 
 Spec: [anfrage-website-feld](../anfrage-website-feld/spec.md) AK7, AK9 (geändert), AK15–AK17 (neu).
 
-Stand: Spec-Diff committet, nächster Schritt Tests (rot), dann Code.
+Stand: Code, README, CHANGELOG fertig; nächster Schritt pruefen, abschliessen, Tag 2.4.3.
 Bestehende Tests: tests/Feature/AnfrageWebsiteFeldTest.php, tests/Feature/KontaktformularTest.php, tests/Feature/AnfrageBccTest.php, tests/Feature/AnfrageNachrichtRandTest.php, tests/Feature/PlainMailEntitiesTest.php
 
 ## Gehört in ein Paket für alle?
@@ -19,7 +19,7 @@ Task aus der Anwendung homepage-betreuung.com (Review #1329). Nutzende Apps (com
 - Bestehende Tests, die das alte Verhalten festschreiben (kurze Nachricht → Bot-Seite), werden an die geänderte Spec angepasst; das ist Spec-Änderung, kein Grünmachen.
 
 ## Aufgaben
-- [ ] T1 (AK7, AK9) Controller: Heuristik nur bei Pflicht, als Validierung — Tests: tests/Feature/KurzeNachrichtTest.php
-- [ ] T2 (AK15) `nachrichtPruefen.mjs` + Komponente — Tests: tests/js/nachrichtPruefen.test.mjs
-- [ ] T3 (AK16) Prop `fehler-nachricht`, View `show` — Tests: tests/Feature/KurzeNachrichtTest.php
-- [ ] T4 README, CHANGELOG 2.4.3
+- [x] T1 (AK7, AK9) Controller: Heuristik nur bei Pflicht, als Validierung — Tests: tests/Feature/KurzeNachrichtTest.php
+- [x] T2 (AK15) `nachrichtPruefen.mjs` + Komponente — Tests: tests/js/nachrichtPruefen.test.mjs
+- [x] T3 (AK16) Prop `fehler-nachricht`, View `show` — Tests: tests/Feature/KurzeNachrichtTest.php
+- [x] T4 README, CHANGELOG 2.4.3
