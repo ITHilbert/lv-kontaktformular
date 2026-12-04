@@ -129,7 +129,7 @@ Klick-ID: gclid
 | `KONTAKTFORMULAR_DATEIEN_LOESCHEN_NACH_TAGEN` | `30` | Anhänge älter als die Frist werden gelöscht, die Anfrage bleibt (`file_deleted_at` wird gesetzt). |
 | `KONTAKTFORMULAR_ANFRAGEN_LOESCHEN_NACH_TAGEN` | nicht gesetzt | Anfragen älter als die Frist werden samt Anhang gelöscht. Ohne Wert bleiben Anfragen dauerhaft erhalten. |
 
-Beide Werte müssen positive ganze Zahlen sein. Bei ungültigem Wert bricht der Command mit Fehlermeldung ab (Exit-Code 1) und löscht nichts.
+Beide Werte müssen ganze Zahlen von 1 bis 3650 Tage sein. Ist die Anfragenfrist ungültig, löscht der Command keine Anfragen, die Anhänge nach der Dateifrist aber trotzdem, und endet mit Fehlermeldung (Exit-Code 1). Ist die Dateifrist ungültig, bricht er mit Fehlermeldung ab (Exit-Code 1) und löscht nichts.
 
 **Achtung:** `KONTAKTFORMULAR_DATEIEN_LOESCHEN_NACH_TAGEN=` ohne Wert gilt als ungültig – dann stoppt auch die Löschung der Anhänge. Die Zeile entweder mit Zahl setzen oder ganz weglassen.
 
