@@ -50,3 +50,28 @@ Branch `task/restpunkte-fehler-3508` (Paket-Repo kontaktformular), Commits 5ed0f
 ## Neue Tasks: keine
 
 ## Fazit: nicht freigegeben
+
+## Nachprüfung — 2026-12-14 (Fix 17959db, geprüft gegen 85ffa56)
+Umfang: nur der muss-Fund (Deadlock-Wiederholung) und der Fix-Diff `85ffa56..17959db`. Die Spec ist seit der Prüfung nur in diesem Randfall ergänzt, der Fix baut nichts darüber hinaus um (keine neue Klasse oder Migration, keine geteilte Komponente) → kein volles Review. Übrige Aussagen: bestanden (Prüfung 85ffa56).
+
+| Kriterium / Aussage (Zitat) | Ergebnis | Nachweis |
+|---|---|---|
+| Zweck „eine eindeutige laufende Nummer je Jahr“ | bestanden | MariaDB-Sonde wie zuvor, 12 gleichzeitige Saves, Jahr ohne Zeilen: Lauf 1 mit 27 INSERT-Versuchen (15 Wiederholungen nach Deadlock) → 12 Zeilen, Nummern 1–12 eindeutig, kein Fehler; Lauf 2 (leer) 1–12 eindeutig; Lauf gefüllt 13–24 eindeutig |
+| Randfall „eine zweite Anfrage wartet und liest danach die neue höchste Nummer“ | bestanden | Sonde oben, auch bei leerem Jahr |
+| Randfall „wird sie bis zu dreimal wiederholt“ | bestanden | Sonde: 27 Versuche für 12 Saves, alle gespeichert |
+| Randfall „jede Wiederholung liest die höchste Nummer neu“ (neu) | bestanden | `test_randfall_deadlock_wiederholung_vergibt_die_nummer_neu` grün; erwartet 6 statt der alten 5, wäre mit dem Code von 85ffa56 rot; `src/Models/Kontaktformular.php` merkt `$nummerVorgegeben` vor der Transaktion |
+| Randfall „Wird `nummer` beim Anlegen ausdrücklich gesetzt → dieser Wert bleibt“ (vom Fix berührt) | bestanden | `test_ak3_ausdrueckliche_nummer_bleibt` grün |
+| Randfall „Speichert eine App die Anfrage in ihrer eigenen Transaktion, wiederholt Laravel die innere nicht“ (neu) | bestanden | Framework-Verhalten: `ManagesTransactions::handleTransactionException` wirft bei `transactions > 1` eine `DeadlockException`; reine Doku-Aussage, kein Paketcode |
+
+### Sicherheit (Fix-Diff)
+Keine Auswirkung: nur eine lokale Variable im Closure; Testdatei `AnfrageBccTest` nur `use`-Import statt FQCN im PHPDoc.
+
+### Regressionen
+- `php artisan test --compact packages/kontaktformular/tests/Feature/AnfrageSpeichernTest.php` → 7 passed (21 assertions)
+- `php artisan test --compact packages/kontaktformular/tests/Feature/AnfrageBccTest.php` → 19 passed (146 assertions)
+- MariaDB-Sonde gegen `packages_dev_review_test`; Testzeilen danach gelöscht.
+
+### Funde: 0 muss, 0 sollte, 0 kann
+Der muss-Fund ist behoben. Die beiden kann-Funde aus der ersten Prüfung bleiben: eigene Transaktion der App jetzt in der Spec genannt, `down()` bei langen URLs unverändert.
+
+### Fazit: freigegeben
