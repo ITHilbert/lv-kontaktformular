@@ -2,6 +2,14 @@
 
 Ältere Versionen: siehe Git-Tags und Commit-Historie.
 
+## 2.4.5 — 2026-12-14
+### Geändert
+- `kontaktformular:delete_old_files` lädt Anfragen in Blöcken (`lazyById`) statt alle auf einmal; Ergebnis unverändert (#3508).
+- README: Routen als Tabelle mit `throttle`-Limits, Hinweis zu `_previous.url` beim Session-Treiber `cookie`.
+- Eigene `pint.json` (preset `laravel`), Pint-Altbestand behoben; Doku (Prozesse, Begriffe, API, Datenbankschema) nachgezogen.
+
+Hosts brauchen keine Änderung.
+
 ## 2.4.4 — 2026-12-14
 ### Behoben
 - Gleichzeitige Anfragen konnten dieselbe `nummer` bekommen. Die Nummer wird jetzt erst beim Einfügen vergeben, in einer Transaktion mit `lockForUpdate()` (bis zu 3 Versuche bei Deadlock). Eine ausdrücklich gesetzte `nummer` bleibt. `nummer` ist vor dem Speichern nicht mehr gesetzt (#3508).
