@@ -1,7 +1,17 @@
-# Spec: Herkunftserfassung abschaltbar (Dashboard #110)
+<!-- spec-status: ungeprueft -->
+# Herkunftserfassung abschaltbar
 
-## Ausgangslage
-Die Middleware `HerkunftErfassen` (Feature `anfrage-herkunft`, #85) hängt sich automatisch in die Gruppe `web` ein (`KontaktformularServiceProvider::registriereHerkunftMiddleware`, am Router und per `afterResolving` am HTTP-Kernel). excel-programmierer.com muss sie aus DSGVO-Gründen abgeschaltet lassen und entfernt sie heute von außen an beiden Stellen — das hängt an Paket-Interna.
+## Zweck
+Die Herkunftserfassung ([anfrage-herkunft](anfrage-herkunft.md)) lässt sich per Config abschalten, z. B. aus DSGVO-Gründen, ohne Paket-Interna von außen zu entfernen. Abgeschaltet bleiben die Mail-Zeilen erhalten (Format stabil für den Marketing-Parser), nur ohne Daten.
+Herkunft: Dashboard-Task #110.
+
+## Daten
+- [Anfrage](../domain/anfrage.md)
+
+## Regeln
+### Randfälle
+- `KONTAKTFORMULAR_HERKUNFT_ERFASSEN=` (leer) → aus (Wertung wie `filter_var`, wie bei `loeschen_einplanen`).
+- Der Schalter wird zur Laufzeit per `config([...])` nach dem Boot geändert → nicht unterstützt; maßgeblich ist der Wert beim Boot für die Middleware. Der Controller liest den Wert pro Anfrage.
 
 ## Akzeptanzkriterien
 - **AK1 — Schalter:** Gegeben die Config `kontaktformular.herkunft_erfassen` (env `KONTAKTFORMULAR_HERKUNFT_ERFASSEN`, Standard `true`) — Wenn der Wert gelesen wird — Dann gilt die Wertung von `filter_var(…, FILTER_VALIDATE_BOOL)`: `false`, `0`, `off`, `no` → aus; `true`, `1`, `on`, `yes` oder nicht gesetzt → an. Gecastet wird einmal in der Config.
@@ -12,15 +22,5 @@ Die Middleware `HerkunftErfassen` (Feature `anfrage-herkunft`, #85) hängt sich 
 - **AK6 — Standard unverändert:** Gegeben `KONTAKTFORMULAR_HERKUNFT_ERFASSEN` nicht gesetzt — Dann ist `HerkunftErfassen` eingehängt und das Verhalten entspricht `anfrage-herkunft` AK1–AK9; deren Tests bleiben grün.
 - **AK7 — Dokumentiert:** Die README nennt den Schalter, seinen Standard, die Werte zum Abschalten und dass die Mail-Zeilen dann `direkt`/`-` zeigen.
 
-## Randfälle
-- `KONTAKTFORMULAR_HERKUNFT_ERFASSEN=` (leer) → aus (Wertung wie `filter_var`, wie bei `loeschen_einplanen`).
-- Der Schalter wird zur Laufzeit per `config([...])` nach dem Boot geändert → nicht unterstützt; maßgeblich ist der Wert beim Boot für die Middleware. Der Controller liest den Wert pro Anfrage.
-
-## Nicht-Ziele
-- Mail-Zeilen bei abgeschalteter Erfassung weglassen oder „unbekannt“ schreiben (Format bleibt für den Marketing-Parser stabil).
-- Umbau der Umgehung in excel-programmierer.com (eigenes Projekt, nach Release).
-- Release/Tag.
-
-## Entscheidungsspielraum
-- Keine neuen Pakete, keine Migration.
-- Spec selbst freigegeben (Nachtschicht 2026-10-31). Die Abnahme im Task („Mail ohne Herkunftsangaben“) ist als „Zeilen ohne Daten“ gelesen, wie die Task-Beschreibung („Mail „direkt“/„-““).
+## Offene Punkte
+- keine

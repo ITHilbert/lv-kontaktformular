@@ -1,9 +1,42 @@
-# Feature: Herkunft der Anfrage (Google Ads / UTM) mitsenden
+<!-- spec-status: ungeprueft -->
+# Herkunft der Anfrage (Google Ads / UTM) mitsenden
 
-## Ausgangslage
-Die Marketing-Auswertung (Kosten je echter Anfrage, Regeln R2/R3 im Repo `ads-warehouse`) muss erkennen, ob eine Anfrage über eine Google-Ads-Anzeige kam. Heute geht die `gclid` verloren, sobald der Besucher eine zweite Seite aufruft. Deshalb ist die Herkunft bei allen bisher erfassten Anfragen „unbekannt“.
-Lösung ohne Einwilligung: keine neuen Cookies, nichts im Browser speichern. Die Werte liegen in der serverseitigen Laravel-Session, die es ohnehin gibt.
-Anlass: Dashboard-Task #85 (Projekt kontaktformular), Bezug #84 (`anfrage-bcc`).
+## Zweck
+Die Marketing-Auswertung (Kosten je echter Anfrage, Regeln R2/R3 im Repo `ads-warehouse`) muss erkennen, ob eine Anfrage über eine Google-Ads-Anzeige kam. Die Herkunft (Klick-ID, UTM, Einstiegsseite, Referrer) wird beim ersten Seitenaufruf serverseitig in der Laravel-Session erfasst (First Touch), mit der Anfrage gespeichert und in der Mail genannt. Ohne Einwilligung: keine neuen Cookies, nichts im Browser speichern (Entscheidung [0001](../../doku/decisions/0001-herkunft-serverseitig-in-session.md)).
+Herkunft: Dashboard-Task #85, Nachtrag #366. Abschaltbar: [herkunft-schalter](herkunft-schalter.md).
+
+## Daten
+- [Anfrage](../domain/anfrage.md)
+- Session-Eintrag der Middleware `HerkunftErfassen` (`HerkunftErfassen::SESSION_KEY`)
+
+## Regeln
+### Randfälle
+1. Mehrere Klick-IDs gleichzeitig → `Klick-ID:` nennt die erste in der Reihenfolge `gclid`, `gbraid`, `wbraid`.
+2. `utm_source`/`utm_medium` in anderer Schreibweise (`Google`, `CPC`) → zählt für AK5 wie `google`/`cpc`.
+3. Der Referrer hat denselben Host wie der Request (interne Navigation, abgelaufene Session) → gilt als kein Referrer.
+4. `Referer`-Header ohne gültigen Host (z. B. `android-app://…` ohne Host, Müll) → gilt als kein Referrer, kein Fehler.
+5. Ein Parameter ist ein Array (`?gclid[]=x`) oder leer → wird ignoriert. Längere Werte als 255 Zeichen werden auf 255 gekürzt.
+6. Der erste Request einer Session ist schon `POST /anfrage` → keine Herkunft (AK10), Spalte `herkunft` bleibt `null`, die Anfrage wird gespeichert und verschickt. *Geändert 2026-11-03 (Nachtschicht, #366): bisher Erfassen mit Einstieg `/anfrage`.*
+7. Request ohne Session (Route außerhalb `web`, z. B. `api`) → die Middleware tut nichts, kein Fehler.
+8. Bestehende Datensätze → `herkunft` bleibt `null`, kein Nachbefüllen.
+9. Session-Treiber `cookie` (`session.driver`) → die Middleware speichert nichts, weil die Session-Daten dann im Browser lägen. Die Anfrage wird mit `herkunft = null` gespeichert, die Mail-Zeilen zeigen `direkt` bzw. `-`. *Ergänzt durch den Moderator am 2026-10-26 (DSGVO-konforme Wahl, ohne Rückfrage nach Rule `entscheidungsbefugnis.md`).*
+
+10. Werte aus dem Request mit Steuerzeichen (z. B. `%0A`, `%0D` im Pfad, in UTM-Werten, Klick-IDs oder im Formularwert `site`) → die Steuerzeichen und die Unicode-Zeilentrenner U+2028/U+2029 werden entfernt, bevor sie gespeichert oder in die Mail geschrieben werden; es entsteht keine zusätzliche Zeile (AK4). Jeder Parametername, den PHP als Klick-ID liest (z. B. `gcl%69d`, `+gclid`, `%20gclid`, `gclid%00`), gilt als Klick-ID, auch beim Entfernen aus `site` (AK6) — maßgeblich ist PHPs eigener Parser. *Erweitert 2026-10-26 nach dem dritten Review, freigegeben durch den User.* *Ergänzt 2026-10-26 nach dem zweiten Review, freigegeben durch den User („Fix als Bugfix gegen die bestehenden AKs“); `site` vom Moderator ergänzt.*
+
+### Klarstellungen aus der Umsetzung
+*Auslegungen der Coder, vom Moderator am 2026-10-26 in die Spec übernommen — vom User freigegeben am 2026-10-26.*
+- **K1 (Randfall 9):** Erkannt wird der Cookie-Treiber am Session-Handler (`CookieSessionHandler`), damit zählen auch eigene Treibernamen, die ihn nutzen.
+- **K2 (Randfall 5):** Werte werden vor der Prüfung auf „leer“ getrimmt; nur Leerzeichen = leer.
+- **K3 (Randfall 4):** Der Referrer-Host wird kleingeschrieben und als Hostname geprüft (`FILTER_VALIDATE_DOMAIN`); IPv6-Literale und Hosts mit Umlauten in Unicode-Form gelten als kein Referrer.
+- **K4 (AK2):** Die Herkunft bleibt nach dem Absenden in der Session; weitere Anfragen derselben Session bekommen dieselbe Herkunft.
+- **K5 (Entscheidungsspielraum):** Fehlt `StartSession` in `web`, wird die Middleware angehängt; fehlt es in der Priorität, bleibt die Priorität unverändert. Unterklassen von `StartSession` zählen als `StartSession`.
+- **K6 (AK1):** Ergibt das Dekodieren des Einstiegs kein gültiges UTF-8, bleibt er kodiert (sonst wäre er nicht als JSON speicherbar).
+- **K7 (AK6):** Eine Klick-ID im Fragment (`#…`) von `site` bleibt stehen; `gclid[]=…` ist keine Klick-ID (Randfall 5); leere Paare (`&&`) bleiben erhalten.
+- **K8 (Randfall 10):** In `site` werden rohe Steuerzeichen entfernt; prozentkodierte (`%0A`) bleiben kodiert stehen, weil `site` nicht dekodiert wird und so keine neue Zeile entsteht.
+
+### Weitere Regeln
+- Die Einordnung (AK5/AK6) liegt an einer Stelle (Value Object `Herkunft`); die Mail-Views nutzen sie nur.
+- Die Middleware wird im ServiceProvider in die Gruppe `web` direkt nach `StartSession` eingefügt (Gruppe und Middleware-Priorität), damit sie auch bei Abbruch durch CSRF, `auth` oder `throttle` erfasst. Middlewares, die andere Pakete in `web` einhängen (z. B. `userauth`), bleiben erhalten — am HTTP-Kernel nur per `afterResolving` ergänzen.
 
 ## Akzeptanzkriterien
 - **AK1 — Erfassen beim ersten Request:** Gegeben eine Session ohne gespeicherte Herkunft — Wenn ein Request über die Middleware-Gruppe `web` läuft (ausgenommen Requests nach AK10) — Dann stehen in der Session: die vorhandenen Query-Parameter `gclid`, `gbraid`, `wbraid`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, die Einstiegsseite als URL-dekodierter Pfad ohne Query (z. B. `/excel-programmierer`, `/über-uns` statt `/%C3%BCber-uns`) und vom `Referer`-Header nur der Host (z. B. `google.com`).
@@ -27,39 +60,5 @@ Anlass: Dashboard-Task #85 (Projekt kontaktformular), Bezug #84 (`anfrage-bcc`).
 - **AK9 — Dokumentiert:** Die README beschreibt die Middleware (wird automatisch in die Gruppe `web` eingehängt), die erfassten Werte, die neuen Mail-Zeilen, die Spalte `herkunft` und den Hinweis für die Datenschutzerklärung der Site.
 - **AK10 — Nur Seitenaufrufe zählen als Einstieg (#366):** Gegeben eine Session ohne gespeicherte Herkunft — Wenn ein Request kein Seitenaufruf ist: Methode weder `GET` noch `HEAD`, oder er erwartet JSON (`$request->expectsJson()`), oder er geht an die Route `kontaktformular.csrf_token` — Dann speichert die Middleware keine Herkunft; der nächste Seitenaufruf derselben Session wird nach AK1 als First Touch erfasst. Beispiele: Session beginnt mit `GET /kontaktformular/csrf-token` → keine Herkunft mit Einstieg `/kontaktformular/csrf-token`, ein folgendes `GET /kontakt?utm_source=x` wird erfasst; Session beginnt mit `POST /anfrage` → Spalte `herkunft` der Anfrage bleibt `null` (AK3), die Anfrage wird gespeichert und verschickt. *Ergänzt 2026-11-03 (Nachtschicht, Dashboard #366), selbst freigegeben.*
 
-## Randfälle
-1. Mehrere Klick-IDs gleichzeitig → `Klick-ID:` nennt die erste in der Reihenfolge `gclid`, `gbraid`, `wbraid`.
-2. `utm_source`/`utm_medium` in anderer Schreibweise (`Google`, `CPC`) → zählt für AK5 wie `google`/`cpc`.
-3. Der Referrer hat denselben Host wie der Request (interne Navigation, abgelaufene Session) → gilt als kein Referrer.
-4. `Referer`-Header ohne gültigen Host (z. B. `android-app://…` ohne Host, Müll) → gilt als kein Referrer, kein Fehler.
-5. Ein Parameter ist ein Array (`?gclid[]=x`) oder leer → wird ignoriert. Längere Werte als 255 Zeichen werden auf 255 gekürzt.
-6. Der erste Request einer Session ist schon `POST /anfrage` → keine Herkunft (AK10), Spalte `herkunft` bleibt `null`, die Anfrage wird gespeichert und verschickt. *Geändert 2026-11-03 (Nachtschicht, #366): bisher Erfassen mit Einstieg `/anfrage`.*
-7. Request ohne Session (Route außerhalb `web`, z. B. `api`) → die Middleware tut nichts, kein Fehler.
-8. Bestehende Datensätze → `herkunft` bleibt `null`, kein Nachbefüllen.
-9. Session-Treiber `cookie` (`session.driver`) → die Middleware speichert nichts, weil die Session-Daten dann im Browser lägen. Die Anfrage wird mit `herkunft = null` gespeichert, die Mail-Zeilen zeigen `direkt` bzw. `-`. *Ergänzt durch den Moderator am 2026-10-26 (DSGVO-konforme Wahl, ohne Rückfrage nach Rule `entscheidungsbefugnis.md`).*
-
-10. Werte aus dem Request mit Steuerzeichen (z. B. `%0A`, `%0D` im Pfad, in UTM-Werten, Klick-IDs oder im Formularwert `site`) → die Steuerzeichen und die Unicode-Zeilentrenner U+2028/U+2029 werden entfernt, bevor sie gespeichert oder in die Mail geschrieben werden; es entsteht keine zusätzliche Zeile (AK4). Jeder Parametername, den PHP als Klick-ID liest (z. B. `gcl%69d`, `+gclid`, `%20gclid`, `gclid%00`), gilt als Klick-ID, auch beim Entfernen aus `site` (AK6) — maßgeblich ist PHPs eigener Parser. *Erweitert 2026-10-26 nach dem dritten Review, freigegeben durch den User.* *Ergänzt 2026-10-26 nach dem zweiten Review, freigegeben durch den User („Fix als Bugfix gegen die bestehenden AKs“); `site` vom Moderator ergänzt.*
-
-## Klarstellungen aus der Umsetzung
-*Auslegungen der Coder, vom Moderator am 2026-10-26 in die Spec übernommen — vom User freigegeben am 2026-10-26.*
-- **K1 (Randfall 9):** Erkannt wird der Cookie-Treiber am Session-Handler (`CookieSessionHandler`), damit zählen auch eigene Treibernamen, die ihn nutzen.
-- **K2 (Randfall 5):** Werte werden vor der Prüfung auf „leer“ getrimmt; nur Leerzeichen = leer.
-- **K3 (Randfall 4):** Der Referrer-Host wird kleingeschrieben und als Hostname geprüft (`FILTER_VALIDATE_DOMAIN`); IPv6-Literale und Hosts mit Umlauten in Unicode-Form gelten als kein Referrer.
-- **K4 (AK2):** Die Herkunft bleibt nach dem Absenden in der Session; weitere Anfragen derselben Session bekommen dieselbe Herkunft.
-- **K5 (Entscheidungsspielraum):** Fehlt `StartSession` in `web`, wird die Middleware angehängt; fehlt es in der Priorität, bleibt die Priorität unverändert. Unterklassen von `StartSession` zählen als `StartSession`.
-- **K6 (AK1):** Ergibt das Dekodieren des Einstiegs kein gültiges UTF-8, bleibt er kodiert (sonst wäre er nicht als JSON speicherbar).
-- **K7 (AK6):** Eine Klick-ID im Fragment (`#…`) von `site` bleibt stehen; `gclid[]=…` ist keine Klick-ID (Randfall 5); leere Paare (`&&`) bleiben erhalten.
-- **K8 (Randfall 10):** In `site` werden rohe Steuerzeichen entfernt; prozentkodierte (`%0A`) bleiben kodiert stehen, weil `site` nicht dekodiert wird und so keine neue Zeile entsteht.
-
-## Nicht-Ziele
-- Den Wert der `gclid` für einen Offline-Conversion-Upload an Google weitergeben.
-- Auswertung der Zeile `Herkunft:` im Lead-Skript (`ads-warehouse/ads_warehouse/leads/parsing.py`), das macht der Marketing-Agent.
-- Die Datenschutzerklärungen der Sites ändern. Der Moderator prüft sie und schickt dem User einen Textvorschlag.
-- Rollout auf die Sites und Release/Tag: nur nach Freigabe bzw. auf Ansage des User.
-- Herkunft im Backend oder in Listen anzeigen.
-
-## Entscheidungsspielraum
-- Einordnung (AK5/AK6) an **einer** Stelle, z. B. in einer Klasse oder einem Value Object `Herkunft`, die Mail-Views nutzen sie nur. *Warum:* Die Regel darf nicht in zwei Views getrennt auseinanderlaufen.
-- Name des Session-Schlüssels, Name der Middleware-Klasse und Aufbau des JSON wählt der Coder. Im JSON stehen nur die erfassten Werte aus AK1.
-- Die Middleware wird im ServiceProvider in die Gruppe `web` **direkt nach `StartSession`** eingefügt (Gruppe und Middleware-Priorität), damit sie auch bei Abbruch durch CSRF, `auth` oder `throttle` erfasst (AK1). Middlewares, die andere Pakete in `web` einhängen (z. B. `userauth`), bleiben erhalten — am HTTP-Kernel nur per `afterResolving` ergänzen, nie einen bereits aufgelösten Kernel seine Gruppen auf den Router schreiben lassen. *Geändert 2026-10-26 nach Review/Optimierungslauf.*
-- Keine neuen Pakete.
+## Offene Punkte
+- Laravel legt die volle URL samt `gclid` in `_previous.url` der Session ab — relevant nur beim Session-Treiber `cookie` (Randfall 9), dann läge die Klick-ID doch im Browser (übernommen aus der alten Planungsliste, noch ohne Task).

@@ -1,9 +1,26 @@
-# Feature: Optionales Feld „Adresse Ihrer Website“ und Nachricht als Kann-Angabe (per Config)
+<!-- spec-status: ungeprueft -->
+# Feld „Adresse Ihrer Website“ und Nachricht als Kann-Angabe
 
-Dashboard-Task #1312 (kontaktformular). Risiko: kritisch — Kundendaten (neue personenbezogene Angabe, gespeichert und per Mail versendet); nach Review-Fund hochgestuft (automode, selbst entschieden).
+## Zweck
+Per Config schaltbar: ein optionales Feld für die Website des Anfragenden (Spalte `website`, getrennt von `url` = Herkunftsseite `site`) und die Nachricht als Kann-Angabe. Anlass: Betreiber kleiner Websites können ihr Problem schwer aufschreiben, die Adresse der Website ist für die Erstanalyse wichtiger als ein langer Text. Die Standards lassen alle bestehenden Hosts unverändert. Risiko: kritisch — neue personenbezogene Angabe, gespeichert und per Mail versendet.
+Herkunft: Dashboard-Task #1312, Nachträge #1325, #1327, #2898.
 
-## Ausgangslage
-Das Formular verlangt eine Nachricht (`required`, dazu eine Bot-Heuristik: mindestens 10 Zeichen und ein Leerzeichen, sonst Bot-Danke-Seite). Ein Feld für die Website des Anfragenden fehlt; die Spalte `url` speichert die Herkunftsseite (`site`), nicht die Website des Kunden. Anlass: Marketing-Briefing homepage-betreuung.com — Betreiber kleiner Websites können ihr Problem schwer aufschreiben, die Adresse der Website ist für die Erstanalyse wichtiger als ein langer Text. Beide Neuerungen sind per Config schaltbar; die Standards lassen alle bestehenden Hosts unverändert.
+## Daten
+- [Anfrage](../domain/anfrage.md)
+
+## Regeln
+### Randfälle
+- `Website` mit nur Leerzeichen → gilt als leer (`website` bleibt `null`).
+- `nachricht_pflicht=false` und `Nachricht` besteht nur aus Leerzeichen → gilt als leer (AK8).
+- `feld_website=true` ohne ausgeführte Migration → Datenbankfehler beim Speichern; die README nennt die Reihenfolge (AK12), kein Abfangen im Code.
+- Bestehende Datensätze → `website` bleibt `null`, kein Nachbefüllen.
+- Mail-Betreff, Absender, Reply-To und die Zeilen `Nummer:`, `Datum:`, `Site:` im Text-Teil bleiben unverändert.
+
+### Weitere Regeln
+- Die Website-Adresse wird nicht als URL validiert (Besucher tippen oft `example.org` ohne Schema), nur die Länge; das Feld ist ein Textfeld mit `inputmode="url"`, weil `type="url"` ein Schema verlangt.
+- `nachricht` bleibt `NOT NULL`; bei Kann-Angabe ohne Nachricht wird `''` gespeichert.
+- Spamschutz ist der Honeypot `fax`; die Inhaltsprüfung der Nachricht greift nur bei Pflicht und dort als sichtbarer Validierungsfehler (#2898).
+- Die Zeilenumbruch-Neutralisierung (AK5) gilt nur für `Website`.
 
 ## Akzeptanzkriterien
 - **AK1 — Config-Schlüssel und Standards:** Gegeben die Config `config/kontaktformular.php` des Pakets — Dann gibt es `feld_website` (bool, Standard `false`, env `KONTAKTFORMULAR_FELD_WEBSITE`) und `nachricht_pflicht` (bool, Standard `true`, env `KONTAKTFORMULAR_NACHRICHT_PFLICHT`); beide folgen der Auswertung von `herkunft_erfassen` (aus bei `false`, `0`, `off`, `no` oder leerem Wert, sonst an).
@@ -22,26 +39,7 @@ Das Formular verlangt eine Nachricht (`required`, dazu eine Bot-Heuristik: minde
 - **AK14 — Nachricht keine Zeichenkette (Ergänzt 2026-11-16, #1327):** Wenn `Nachricht` als Liste (`Nachricht[]=a`) oder sonst keine Zeichenkette gesendet wird — Dann leitet der Controller zur Bot-Danke-Seite (`danke_bot_formular`) weiter, ohne Datensatz und ohne Mail, in beiden Einstellungen von `nachricht_pflicht`; es gibt keinen Serverfehler (500). Eine gültige Nachricht wird wie bisher gespeichert.
 - **AK15 — Hinweis im Browser am Feld (Ergänzt 2026-12-04, #2898):** Gegeben die Komponente `kontaktformular.vue` mit `nachricht-pflicht` an — Wenn der Besucher eine zu kurze Nachricht (Regel wie AK7) absenden will — Dann zeigt der Browser am Feld `Nachricht` die Meldung (`setCustomValidity`/`reportValidity`) und das Formular wird nicht abgeschickt; mit `nachricht-pflicht` aus gibt es keine Prüfung im Browser. Die Regel liegt testbar in `src/Resources/Vue/nachrichtPruefen.mjs`.
 - **AK16 — Serverfehler in der Komponente (Ergänzt 2026-12-04, #2898):** Gegeben die Komponente bekommt die neue Prop `fehler-nachricht` (String, Standard leer) — Dann zeigt sie den Text unter dem Feld `Nachricht` (`invalid-feedback d-block`); die mitgelieferte View `kontaktformular::show` übergibt `$errors->first('Nachricht')`.
-- **AK17 — Text-Mail ohne HTML-Entities (#2898 AK3):** bereits erfüllt durch Feature [plain-mail-ohne-entities](../plain-mail-ohne-entities/spec.md) (#688).
+- **AK17 — Text-Mail ohne HTML-Entities (#2898 AK3):** bereits erfüllt durch Feature [plain-mail-ohne-entities](plain-mail-ohne-entities.md) (#688).
 
-## Randfälle
-- `Website` mit nur Leerzeichen → gilt als leer (`website` bleibt `null`).
-- `nachricht_pflicht=false` und `Nachricht` besteht nur aus Leerzeichen → gilt als leer (AK8).
-- `feld_website=true` ohne ausgeführte Migration → Datenbankfehler beim Speichern; die README nennt die Reihenfolge (AK12), kein Abfangen im Code.
-- Bestehende Datensätze → `website` bleibt `null`, kein Nachbefüllen.
-- Mail-Betreff, Absender, Reply-To und die Zeilen `Nummer:`, `Datum:`, `Site:` im Text-Teil bleiben unverändert.
-
-## Nicht-Ziele
-- Format-Prüfung der Website-Adresse (URL-Validierung): Kundinnen und Kunden tippen oft `example.org` ohne Schema; geprüft wird nur die Länge.
-- Eigene Kopien der Komponente in Hosts (homepage-betreuung.com baut das Feld selbst nach dem Release ein, eigener Task in Projekt 29).
-- Datenschutzerklärung und Rechtsprüfung der Hosts (Hinweis in der README, AK12).
-- Release/Tag des Pakets außerhalb des automode-Laufs.
-
-## Entscheidungsspielraum
-- Namen der Testdateien, interne Struktur im Controller (z. B. Hilfsmethode für die Nachrichten-Prüfung); keine neuen Pakete.
-- Die Spalte `website` ist neu und nullbar (`nachricht` bleibt `NOT NULL`, bei Kann-Angabe wird `''` gespeichert — keine Änderung am Bestandsschema).
-
-## Annahmen (Nachtschicht-/automode-Stil, selbst entschieden)
-- Textfeld mit `inputmode="url"` statt `type="url"`, weil der Browser bei `type="url"` ein Schema verlangt (Hürde für die Zielgruppe).
-- ~~Bei `nachricht_pflicht=false` bleibt die Bot-Heuristik für gefüllte Nachrichten (AK9)~~ — ersetzt 2026-12-04 (#2898): Die Umkehr gilt, Heuristik nur bei Pflicht und dort als sichtbarer Validierungsfehler; kurze echte Anfragen gingen sonst verloren. Spamschutz bleibt Honeypot `fax`; eine Anfrage mit kurzer Nachricht enthält nicht mehr als eine ohne Nachricht, die schon angenommen wird.
-- Die Zeilenumbruch-Neutralisierung gilt nur für das neue Feld (AK5); die Altfelder sind nicht Teil dieses Tasks.
+## Offene Punkte
+- keine

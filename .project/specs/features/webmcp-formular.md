@@ -1,11 +1,22 @@
-# Feature: WebMCP-Anmerkungen im Kontaktformular (KI-Agenten)
+<!-- spec-status: ungeprueft -->
+# WebMCP-Anmerkungen im Kontaktformular (KI-Agenten)
 
-Dashboard-Task #1425 (kontaktformular), Ursprung #1418. Risiko: normal — nur Attribute und eine Browser-Prüfung in der Vue-Komponente; Server-Verhalten unverändert. Spec selbst freigegeben (automode 2026-11-17-0939).
+## Zweck
+Das `<form>` der Vue-Komponente trägt deklarative WebMCP-Attribute (Entwurf, Chrome), damit KI-Agenten es als Tool erkennen und ausfüllen können; abschicken und einwilligen tut immer der Mensch. Nur Attribute und eine Browser-Prüfung, keine JS-Polyfills, Server-Verhalten unverändert.
+Messung am Prototyp (Lighthouse 13.6.0, Chrome 156, 2026-11-17): Hidden-Felder (`_token`, `site`) und `type=file` erscheinen nicht im Schema; der Honeypot `fax` erscheint; eine Checkbox mit `required` wäre Pflichtfeld des Schemas.
+Herkunft: Dashboard-Task #1425 (Ursprung #1418).
 
-## Ausgangslage
-PageSpeed Insights zeigt die Kategorie „Agentic Browsing“ (Lighthouse-Audits `webmcp-registered-tools`, `webmcp-form-coverage`, `webmcp-schema-validity`). WebMCP (Entwurf, Chrome) macht ein `<form>` mit `toolname` und `tooldescription` zu einem Tool für KI-Agenten; das Schema entsteht aus den Formularfeldern. Nur deklarative Attribute, keine JS-Polyfills (der Entwurf ändert Namen noch).
+## Daten
+- keine gespeicherten Daten
 
-Messung am Prototyp (Lighthouse 13.6.0, Chrome 156, 2026-11-17): Hidden-Felder (`_token`, `site`) und `type=file` erscheinen **nicht** im Schema; der Honeypot `fax` (type text) erscheint mit Warnung „Add a description“; die Checkbox `datenverarbeitung` erscheint als `boolean` und, wegen `required`, als Pflichtfeld des Schemas — ein Agent müsste sie also setzen.
+## Regeln
+### Randfälle
+1. **Honeypot im Schema (Restrisiko):** `fax` bleibt im Schema, weil jede Variante, die es aus dem Schema nimmt (`disabled`, `form` auf ein fremdes Formular), es auch aus dem Absenden nimmt und den Spamschutz abschaltet (gemessen: Schema ohne `fax`). Gewählt: `toolparamdescription` „immer leer lassen“. Füllt ein Agent es trotzdem, geht die Anfrage wie bisher auf die Bot-Danke-Seite.
+2. **Datei:** `type=file` fehlt im Schema; ein Agent kann nichts anhängen (Mensch ergänzt vor dem Absenden).
+3. **Herkunft „KI-Agent“** (optional im Task, Punkt 6): entfällt — ohne `toolautosubmit` sendet der Mensch ab, `SubmitEvent.agentInvoked` ist dann nie wahr.
+
+### Weitere Regeln
+- Kein `toolautosubmit`, keine JS-Registrierung (`document.modelContext`).
 
 ## Akzeptanzkriterien
 - **AK1 — Tool registriert:** Gegeben die Komponente `src/Resources/Vue/kontaktformular.vue` — Dann trägt ihr `<form>` die Attribute `toolname` und `tooldescription` (beide gefüllt), und `toolautosubmit` fehlt. Der Agent füllt nur aus, der Mensch sendet ab.
@@ -15,10 +26,5 @@ Messung am Prototyp (Lighthouse 13.6.0, Chrome 156, 2026-11-17): Hidden-Felder (
 - **AK5 — Nachweis mit Lighthouse:** Gegeben die gerenderte Komponente in Chrome mit WebMCP — Dann haben die Audits `webmcp-registered-tools`, `webmcp-form-coverage` und `webmcp-schema-validity` Score 1 ohne Warnung; das Schema enthält `Name`, `Email`, `Telefon`, `Nachricht`, `datenverarbeitung` (nicht `_token`, `site`, `Datei`), Pflicht nur `Name` und `Email` (`Nachricht` je nach `nachricht-pflicht`).
 - **AK6 — Dokumentiert:** Die README nennt die Config-Schlüssel samt env-Namen und Standards, die Props, dass kein `toolautosubmit` gesetzt ist, die Wahl für Honeypot und Einwilligung samt Restrisiko (Randfall 1), dass Hosts mit eigener Komponentenkopie die Attribute selbst einbauen und neu bauen müssen, und die Config-Datei trägt die neuen Schlüssel.
 
-## Randfälle
-1. **Honeypot im Schema (Restrisiko):** `fax` bleibt im Schema, weil jede Variante, die es aus dem Schema nimmt (`disabled`, `form` auf ein fremdes Formular), es auch aus dem Absenden nimmt und den Spamschutz abschaltet (gemessen: Schema ohne `fax`). Gewählt: `toolparamdescription` „immer leer lassen“. Füllt ein Agent es trotzdem, geht die Anfrage wie bisher auf die Bot-Danke-Seite.
-2. **Datei:** `type=file` fehlt im Schema; ein Agent kann nichts anhängen (Mensch ergänzt vor dem Absenden).
-3. **Herkunft „KI-Agent“** (optional im Task, Punkt 6): entfällt — ohne `toolautosubmit` sendet der Mensch ab, `SubmitEvent.agentInvoked` ist dann nie wahr.
-
-## Nicht-Ziele
-`toolautosubmit`, JS-Registrierung (`document.modelContext`), Änderungen am Server-Verhalten, neue Migration.
+## Offene Punkte
+- keine
