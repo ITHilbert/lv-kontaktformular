@@ -385,7 +385,7 @@ final class AnfrageBccTest extends TestCase
         $this->post(route('anfrage'), $this->gueltigeAnfrage())
             ->assertRedirect(route('danke_formular'));
 
-        /** @var \Illuminate\Mail\Transport\ArrayTransport $transport */
+        /** @var ArrayTransport $transport */
         $transport = app('mailer')->getSymfonyTransport();
         $this->assertCount(1, $transport->messages());
         $gesendet = $transport->messages()->first();

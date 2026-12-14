@@ -25,8 +25,8 @@ return new class extends Migration
             $table->string('file_type')->nullable();
             $table->string('file_hash')->nullable();
             $table->string('file_size')->nullable();
-            $table->timestamp('file_downloaded_at')->nullable();  //Wann wurde die Datei heruntergeladen und gelöscht
-            $table->timestamp('file_deleted_at')->nullable();     //Wann wurde die Datei gelöscht
+            $table->timestamp('file_downloaded_at')->nullable();  // Wann wurde die Datei heruntergeladen und gelöscht
+            $table->timestamp('file_deleted_at')->nullable();     // Wann wurde die Datei gelöscht
             $table->timestamps();
         });
     }
