@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace ITHilbert\Kontaktformular\Tests\Feature;
 
-use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -95,6 +94,10 @@ final class AnfrageHerkunftTest extends TestCase
     }
 
     /**
+     * Seitenaufruf über den Test-Client. Achtung: Der Client baut den Request mit `Request::create()`,
+     * das HTML-Entities in der Query dekodiert (`&amp;` → `&`); ein echter Request tut das nicht.
+     * Fälle mit `&amp;` in der Query darum über `phpKlickId()` bzw. `SiteAdresse` direkt prüfen.
+     *
      * @param  array<string, string>  $header
      */
     private function besuche(string $url, array $header = []): TestResponse
@@ -1374,11 +1377,12 @@ final class AnfrageHerkunftTest extends TestCase
 
     /**
      * Wie PHP den Parameternamen liest: Name der Klick-ID mit String-Wert, sonst null.
-     * Maßgeblich ist der Parser von Request::create() (wie bei einem echten Request).
+     * Maßgeblich ist PHPs eigener Parser (`parse_str`, wie `$_GET` eines echten Requests);
+     * `Request::create()` dekodiert vorher HTML-Entities (`&amp;`) und weicht darum ab.
      */
     private function phpKlickId(string $query): ?string
     {
-        $gelesen = Request::create('https://example.com/a?'.$query)->query->all();
+        parse_str($query, $gelesen);
 
         foreach (self::KLICK_ID_NAMEN as $name) {
             if (isset($gelesen[$name]) && is_string($gelesen[$name])) {

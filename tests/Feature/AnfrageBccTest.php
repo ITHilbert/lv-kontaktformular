@@ -376,4 +376,23 @@ final class AnfrageBccTest extends TestCase
 
         $this->assertMatchesRegularExpression('/[Uu]ngültige Adressen[^\n]*verworfen[^\n]*Warnung/u', $abschnitt);
     }
+
+    // AK1, #3508 Punkt 10: Die Kopie geht über den Envelope raus, ohne sichtbaren Bcc-Header
+    public function test_ak1_bcc_steht_im_envelope_und_nicht_im_header_der_versendeten_mail(): void
+    {
+        config()->set('kontaktformular.mailBcc', 'lead@example.com, zweit@example.com');
+
+        $this->post(route('anfrage'), $this->gueltigeAnfrage())
+            ->assertRedirect(route('danke_formular'));
+
+        /** @var \Illuminate\Mail\Transport\ArrayTransport $transport */
+        $transport = app('mailer')->getSymfonyTransport();
+        $this->assertCount(1, $transport->messages());
+        $gesendet = $transport->messages()->first();
+
+        $empfaenger = array_map(fn (Address $a): string => $a->getAddress(), $gesendet->getEnvelope()->getRecipients());
+        sort($empfaenger);
+        $this->assertSame(['lead@example.com', 'to@example.com', 'zweit@example.com'], $empfaenger);
+        $this->assertDoesNotMatchRegularExpression('/^Bcc:/mi', $gesendet->toString(), 'kein Bcc-Header in der ausgelieferten Mail');
+    }
 }

@@ -224,8 +224,8 @@ final class LoeschfristTest extends TestCase
         $this->anfrage(1);
 
         $this->artisan('kontaktformular:delete_old_files')
-            ->expectsOutputToContain('7')
-            ->expectsOutputToContain('4')
+            ->expectsOutputToContain('Gelöschte Anhänge: 7')
+            ->expectsOutputToContain('Gelöschte Anfragen: 4')
             ->assertExitCode(0);
     }
 
@@ -369,5 +369,27 @@ final class LoeschfristTest extends TestCase
         $this->assertFileDoesNotExist($this->dateiPfad('hash-aelter'));
         $this->assertNull($juenger->fresh()->file_deleted_at);
         $this->assertFileExists($this->dateiPfad('hash-juenger'));
+    }
+
+    // AK4, #3508 Punkt 13: Laden in Blöcken (lazyById) erfasst auch Bestände über einer Blockgröße
+    public function test_mehr_als_ein_block_wird_vollstaendig_geloescht(): void
+    {
+        config()->set('kontaktformular.dateien_loeschen_nach_tagen', 10);
+        config()->set('kontaktformular.anfragen_loeschen_nach_tagen', 20);
+
+        for ($i = 0; $i < 210; $i++) {
+            $this->anfrage(15, 'block-'.$i);
+        }
+        for ($i = 0; $i < 205; $i++) {
+            $this->anfrage(25);
+        }
+
+        $this->artisan('kontaktformular:delete_old_files')
+            ->expectsOutputToContain('Gelöschte Anhänge: 210')
+            ->expectsOutputToContain('Gelöschte Anfragen: 205')
+            ->assertExitCode(0);
+
+        $this->assertSame(210, Kontaktformular::whereNotNull('file_deleted_at')->count());
+        $this->assertSame(210, Kontaktformular::count());
     }
 }
