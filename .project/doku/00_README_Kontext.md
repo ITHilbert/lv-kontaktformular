@@ -13,8 +13,10 @@ Paket `ithilbert/kontaktformular` (Namespace `ITHilbert\Kontaktformular`). Stell
 
 - [01_Architektur.md](01_Architektur.md): Bausteine und Datenfluss einer Anfrage
 - [04_Modulstruktur.md](04_Modulstruktur.md): Verzeichnisse unter `src/`
+- [06_Prozessdefinitionen.md](06_Prozessdefinitionen.md): Ablauf von Anfrage, Download und Löschlauf
 - [07_API-Definitionen.md](07_API-Definitionen.md): Routen und Request-Felder
 - [08_Datenbankschema.md](08_Datenbankschema.md): Tabelle `kontaktformular`
+- Fachbegriffe: [../specs/global/begriffe.md](../specs/global/begriffe.md)
 
 ## Entscheidungen
 
