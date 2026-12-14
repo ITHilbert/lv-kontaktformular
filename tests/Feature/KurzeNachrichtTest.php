@@ -14,7 +14,7 @@ use ITHilbert\Kontaktformular\Tests\TestCase;
 
 /**
  * #2898: kurze Nachricht nicht still verwerfen.
- * Spec: .project/features/anfrage-website-feld/spec.md AK7, AK9, AK16 (AK15 in tests/js/nachrichtPruefen.test.mjs).
+ * Spec: .project/specs/features/anfrage-website-feld.md AK7, AK9, AK16 (AK15 in tests/js/nachrichtPruefen.test.mjs).
  */
 final class KurzeNachrichtTest extends TestCase
 {

@@ -1,5 +1,7 @@
 # Datenbankschema: ITHilbert Kontaktformular
 
+Fachliche Bedeutung der Felder, Zustände und Regeln: [specs/domain/anfrage.md](../specs/domain/anfrage.md) (Übersicht: [specs/domain/uebersicht.md](../specs/domain/uebersicht.md)). Hier nur Technisches (Typen, Migrationen, Indizes).
+
 Tabelle `kontaktformular`. Angelegt durch `2023_08_15_143636_create_kontaktformular_table.php`, geändert durch `2026_05_22_120000_make_telefon_nullable_on_kontaktformular_table.php` und `2026_10_26_120000_add_herkunft_to_kontaktformular_table.php`.
 
 | Spalte | Typ | Null | Standard | Hinweis |
