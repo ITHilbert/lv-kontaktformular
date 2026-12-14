@@ -120,7 +120,7 @@ Klick-ID: gclid
 
 - Die Herkunft wird **serverseitig in der Laravel-Session** gemerkt (die es ohnehin gibt) und mit der Anfrage in der Datenbank gespeichert.
 - Es werden **keine neuen Cookies** gesetzt; das Paket schreibt nichts in `localStorage` oder `sessionStorage` und liefert dafür kein JavaScript aus.
-- Beim Session-Treiber `cookie` (`SESSION_DRIVER=cookie`) wird **nichts erfasst**, weil die Session-Daten dann im Browser lägen. Die Anfrage wird dann mit `herkunft = null` gespeichert, die Mail zeigt `direkt` bzw. `-`.
+- Beim Session-Treiber `cookie` (`SESSION_DRIVER=cookie`) wird **nichts erfasst**, weil die Session-Daten dann im Browser lägen. Die Anfrage wird dann mit `herkunft = null` gespeichert, die Mail zeigt `direkt` bzw. `-`. Laravel selbst speichert aber die zuletzt aufgerufene URL (samt `gclid`) als `_previous.url` in der Session, beim Treiber `cookie` also im Browser. Für Seiten mit Werbe-Links darum `file`, `database` oder `redis` nutzen.
 - Gespeichert werden die Klick-ID (z. B. `gclid`), UTM-Parameter, die Einstiegsseite und der Host der verweisenden Seite. Die Datenschutzerklärung der Site sollte diese Verarbeitung im Abschnitt zum Kontaktformular nennen.
 
 ## Löschfristen
@@ -148,13 +148,17 @@ Löscht zuerst die Anfragen nach der Anfragenfrist, danach die Anhänge nach der
 
 ## Routen
 
-```php
-Route::post('anfrage', [KontaktformularController::class, 'anfrage'])->name('anfrage');
-Route::get('kontaktformular/csrf-token', [KontaktformularController::class, 'csrf_token'])->name('kontaktformular.csrf_token');
-Route::get('danke-formular', [KontaktformularController::class, 'danke_formular'])->name('danke_formular');
-Route::get('danke-bot-formular', [KontaktformularController::class, 'danke_bot_formular'])->name('danke_bot_formular');
-Route::get('kontaktformular/file/{hash}/{name}/{id}', [KontaktformularController::class, 'file_download'])->name('kontaktformular.file');
-```
+Alle in der Middleware-Gruppe `web`, ohne Präfix:
+
+| Methode | Pfad | Name | Limit |
+|---|---|---|---|
+| POST | `anfrage` | `anfrage` | `throttle:6,1` |
+| GET | `kontaktformular/csrf-token` | `kontaktformular.csrf_token` | `throttle:60,1` |
+| GET | `danke-formular` | `danke_formular` | – |
+| GET | `danke-bot-formular` | `danke_bot_formular` | – |
+| GET | `kontaktformular/file/{hash}/{name}/{id}` | `kontaktformular.file` | – |
+
+Felder und Verhalten je Route: `.project/doku/07_API-Definitionen.md`.
 
 ### CSRF-Token auffrischen
 

@@ -35,7 +35,8 @@ final class KontaktformularCommand extends Command
         $anfragen = 0;
 
         if (is_int($anfrageFrist)) {
-            $alte = Kontaktformular::where('created_at', '<', now()->subDays($anfrageFrist))->get();
+            // lazyById: lädt in Blöcken nach id, auch bei großen Beständen ohne alles im Speicher
+            $alte = Kontaktformular::where('created_at', '<', now()->subDays($anfrageFrist))->lazyById(200);
 
             foreach ($alte as $anfrage) {
                 if ($this->dateiLoeschen($anfrage)) {
@@ -49,7 +50,7 @@ final class KontaktformularCommand extends Command
         $zuLoeschen = Kontaktformular::where('created_at', '<', now()->subDays((int) $dateiFrist))
             ->whereNull('file_deleted_at')
             ->whereNotNull('file_hash')
-            ->get();
+            ->lazyById(200);
 
         foreach ($zuLoeschen as $anfrage) {
             $this->dateiLoeschen($anfrage);
