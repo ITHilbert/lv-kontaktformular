@@ -31,4 +31,4 @@ Eine über das Kontaktformular abgeschickte Anfrage (Tabelle `kontaktformular`, 
 - Keine Beziehungen zu anderen Tabellen. Der Anhang liegt als Datei auf der Disk `kontaktformular.disk`.
 
 ## Offene Punkte
-- `08_Datenbankschema.md` nennt die Spalte `website` (Migration `2026_11_16_120000`) noch nicht und beschreibt `file_hash` noch unter `storage/app/kontaktformular/` statt auf der Disk.
+- keine
