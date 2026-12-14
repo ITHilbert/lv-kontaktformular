@@ -7,8 +7,8 @@ Eine über das Kontaktformular abgeschickte Anfrage (Tabelle `kontaktformular`, 
 | Feld | Pflicht | Bedeutung und Regeln |
 |---|---|---|
 | `jahr` | ja | Jahr der Anfrage; wird beim Speichern auf das aktuelle Jahr gesetzt. |
-| `nummer` | ja | Laufende Nummer je `jahr` (`max(nummer) + 1`); steht als `Nummer:` in der Mail. |
-| `url` | ja | Seite, von der die Anfrage kam (Formularwert `site`), ohne die Klick-ID-Parameter `gclid`, `gbraid`, `wbraid` ([anfrage-herkunft](../features/anfrage-herkunft.md) AK6). |
+| `nummer` | ja | Laufende Nummer je `jahr` (`max(nummer) + 1`), vergeben beim Einfügen unter Sperre ([anfrage-speichern](../features/anfrage-speichern.md)); steht als `Nummer:` in der Mail. |
+| `url` | ja | Seite, von der die Anfrage kam (Formularwert `site`, bis 2048 Zeichen, Spalte `text`, [anfrage-speichern](../features/anfrage-speichern.md)), ohne die Klick-ID-Parameter `gclid`, `gbraid`, `wbraid` ([anfrage-herkunft](../features/anfrage-herkunft.md) AK6). |
 | `herkunft` | nein | Erfasste Herkunft (Klick-ID, UTM-Werte, Einstiegsseite, Referrer-Host) aus der Session, First Touch; `null` ohne erfasste Herkunft und solange `herkunft_erfassen` aus ist ([anfrage-herkunft](../features/anfrage-herkunft.md), [herkunft-schalter](../features/herkunft-schalter.md)). |
 | `name` | ja | Name der anfragenden Person. |
 | `email` | ja | E-Mail-Adresse der anfragenden Person. |
@@ -31,6 +31,4 @@ Eine über das Kontaktformular abgeschickte Anfrage (Tabelle `kontaktformular`, 
 - Keine Beziehungen zu anderen Tabellen. Der Anhang liegt als Datei auf der Disk `kontaktformular.disk`.
 
 ## Offene Punkte
-- `nummer` per `max + 1` ohne Unique-Index oder Sperre: parallele Anfragen können dieselbe Nummer bekommen (aus der alten Planungsliste, noch ohne Task).
-- `url` ist in der Datenbank `string(255)`, die Validierung von `site` erlaubt 2048 Zeichen: lange Seitenadressen scheitern im strikten SQL-Modus (aus der alten Planungsliste, noch ohne Task).
 - `08_Datenbankschema.md` nennt die Spalte `website` (Migration `2026_11_16_120000`) noch nicht und beschreibt `file_hash` noch unter `storage/app/kontaktformular/` statt auf der Disk.

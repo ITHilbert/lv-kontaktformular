@@ -299,10 +299,10 @@ final class MailversandFehlerTest extends TestCase
         $this->assertNotEmpty($passend, "Kein Log-Eintrag mit Meldung und id/nummer. Einträge:\n".implode("\n", $this->logTexte()));
     }
 
-    // AK4 (echte ungültige mailBcc-Adresse)
-    public function test_ungueltige_bcc_adresse_haelt_den_besucher_nicht_auf_und_anfrage_bleibt_gespeichert(): void
+    // AK4 (echte ungültige mailTo-Adresse; ungültige mailBcc-Adressen verwirft die Mail seit #3508, anfrage-bcc AK5)
+    public function test_ungueltige_mail_to_adresse_haelt_den_besucher_nicht_auf_und_anfrage_bleibt_gespeichert(): void
     {
-        config()->set('kontaktformular.mailBcc', 'das ist keine adresse');
+        config()->set('kontaktformular.mailTo', 'das ist keine adresse');
         config()->set('mail.default', 'array');
 
         $this->post(route('anfrage'), $this->gueltigeAnfrage())

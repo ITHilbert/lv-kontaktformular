@@ -7,8 +7,11 @@ namespace ITHilbert\Kontaktformular\Mail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
 use ITHilbert\Kontaktformular\Models\Kontaktformular;
 use ITHilbert\Kontaktformular\ValueObjects\Herkunft;
+use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\Exception\RfcComplianceException;
 
 final class Anfrage extends Mailable
 {
@@ -63,7 +66,7 @@ final class Anfrage extends Mailable
     }
 
     /**
-     * Normalisiert `kontaktformular.mailBcc` (String mit Komma-Trennung, Array, leer).
+     * Normalisiert `kontaktformular.mailBcc` (String mit Komma-Trennung, Array, leer); ungültige Adressen werden verworfen.
      *
      * @return list<string>
      */
@@ -75,9 +78,18 @@ final class Anfrage extends Mailable
         $adressen = [];
         foreach ($teile as $teil) {
             $adresse = is_string($teil) ? trim($teil) : '';
-            if ($adresse !== '') {
-                $adressen[] = $adresse;
+            if ($adresse === '') {
+                continue;
             }
+            try {
+                new Address($adresse);
+            } catch (RfcComplianceException) {
+                // Eine kaputte Kopie-Adresse darf die Mail an mailTo nicht verhindern.
+                Log::warning('kontaktformular: ungültige BCC-Adresse in mailBcc verworfen', ['adresse' => $adresse]);
+
+                continue;
+            }
+            $adressen[] = $adresse;
         }
 
         return $adressen;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ITHilbert\Kontaktformular\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -52,15 +53,31 @@ class Kontaktformular extends Model
         if (! isset($this->attributes['jahr'])) {
             $this->jahr = (int) date('Y');
         }
-        if (! isset($this->attributes['nummer'])) {
-            $this->nummer = $this->getNewNummer();
-        }
     }
 
-    private function getNewNummer(): int
+    /**
+     * Vergibt die Nummer erst beim Einfügen: höchste Nummer des Jahres unter Sperre lesen und einfügen
+     * in einer Transaktion, damit parallele Anfragen nicht dieselbe Nummer bekommen (bis zu 3 Versuche bei Deadlock).
+     *
+     * @param  Builder<static>  $query
+     */
+    protected function performInsert(Builder $query): bool
     {
-        $jahr = (int) date('Y');
-        $maxNummer = (int) (self::where('jahr', $jahr)->max('nummer') ?? 0);
+        // Vor der Transaktion merken: Eine Wiederholung nach Deadlock muss die Nummer neu vergeben.
+        $nummerVorgegeben = isset($this->attributes['nummer']);
+
+        return $this->getConnection()->transaction(function () use ($query, $nummerVorgegeben): bool {
+            if (! $nummerVorgegeben) {
+                $this->nummer = $this->naechsteNummer();
+            }
+
+            return parent::performInsert($query);
+        }, 3);
+    }
+
+    private function naechsteNummer(): int
+    {
+        $maxNummer = (int) (static::query()->where('jahr', $this->jahr)->lockForUpdate()->max('nummer') ?? 0);
 
         return $maxNummer + 1;
     }

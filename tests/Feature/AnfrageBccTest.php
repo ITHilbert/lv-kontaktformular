@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace ITHilbert\Kontaktformular\Tests\Feature;
 
+use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use ITHilbert\Kontaktformular\Mail\Anfrage;
 use ITHilbert\Kontaktformular\Tests\TestCase;
+use Monolog\Handler\TestHandler;
+use Symfony\Component\Mime\Address;
 
 final class AnfrageBccTest extends TestCase
 {
@@ -332,5 +337,43 @@ final class AnfrageBccTest extends TestCase
 
         $this->assertCount(1, Mail::sent(Anfrage::class));
         $this->assertDatabaseCount('kontaktformular', 1);
+    }
+
+    public function test_ak5_ungueltige_bcc_adresse_wird_verworfen_und_die_mail_geht_an_mail_to(): void
+    {
+        config()->set('kontaktformular.mailBcc', 'lead@example.com, kaputt@@example');
+        config()->set('logging.channels.bcctest', ['driver' => 'monolog', 'handler' => TestHandler::class]);
+        config()->set('logging.default', 'bcctest');
+        Exceptions::fake();
+
+        $this->post(route('anfrage'), $this->gueltigeAnfrage())
+            ->assertRedirect(route('danke_formular'));
+
+        Exceptions::assertNothingReported();
+
+        /** @var ArrayTransport $transport */
+        $transport = app('mailer')->getSymfonyTransport();
+        $this->assertCount(1, $transport->messages());
+        $email = $transport->messages()->first()->getOriginalMessage();
+
+        $this->assertSame(['to@example.com'], array_map(fn (Address $a): string => $a->getAddress(), $email->getTo()));
+        $this->assertSame(['lead@example.com'], array_map(fn (Address $a): string => $a->getAddress(), $email->getBcc()));
+
+        /** @var TestHandler $handler */
+        $handler = Log::channel('bcctest')->getLogger()->getHandlers()[0];
+        $warnungen = array_filter(
+            $handler->getRecords(),
+            fn ($eintrag): bool => $eintrag->level->name === 'Warning'
+                && str_contains($eintrag->message.' '.json_encode($eintrag->context), 'kaputt@@example')
+        );
+        $this->assertNotEmpty($warnungen, 'Warnung nennt die verworfene Adresse');
+    }
+
+    public function test_ak5_readme_nennt_das_verwerfen_ungueltiger_bcc_adressen(): void
+    {
+        $readme = (string) file_get_contents(__DIR__.'/../../README.md');
+        $abschnitt = (string) strstr($readme, '### Kopie an das Lead-Postfach');
+
+        $this->assertMatchesRegularExpression('/[Uu]ngültige Adressen[^\n]*verworfen[^\n]*Warnung/u', $abschnitt);
     }
 }
