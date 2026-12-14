@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace ITHilbert\Kontaktformular\Tests\Feature;
 
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Grammars\SQLiteGrammar;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use ITHilbert\Kontaktformular\Mail\Anfrage;
@@ -143,5 +146,36 @@ final class AnfrageSpeichernTest extends TestCase
 
         $this->assertSame($site, Kontaktformular::query()->sole()->url);
         Mail::assertSent(Anfrage::class, 1);
+    }
+
+    public function test_randfall_deadlock_wiederholung_vergibt_die_nummer_neu(): void
+    {
+        $vorhanden = $this->neueAnfrage();
+        $vorhanden->nummer = 4;
+        $vorhanden->save();
+
+        // Erster INSERT scheitert mit Deadlock; nach dem Rollback speichert eine „parallele“ Anfrage die Nummer 5.
+        $deadlockGeworfen = false;
+        DB::connection()->beforeExecuting(function (string $sql) use (&$deadlockGeworfen): void {
+            if (! $deadlockGeworfen && str_starts_with(strtolower($sql), 'insert')) {
+                $deadlockGeworfen = true;
+
+                throw new QueryException('testing', $sql, [], new \RuntimeException('Deadlock found when trying to get lock; try restarting transaction'));
+            }
+        });
+        Event::listen(TransactionRolledBack::class, function (): void {
+            DB::table('kontaktformular')->insert([
+                'jahr' => (int) date('Y'), 'nummer' => 5, 'url' => 'x', 'name' => 'parallel',
+                'email' => 'p@example.com', 'nachricht' => 'parallel', 'datenverarbeitung' => true,
+            ]);
+        });
+
+        $neu = $this->neueAnfrage();
+        $neu->save();
+
+        $this->assertTrue($deadlockGeworfen, 'Vorbedingung: Deadlock beim ersten Versuch');
+        $this->assertSame(6, $neu->fresh()->nummer, 'Wiederholung liest die höchste Nummer neu');
+        $nummern = DB::table('kontaktformular')->pluck('nummer')->all();
+        $this->assertSame(count($nummern), count(array_unique($nummern)), 'keine doppelte Nummer');
     }
 }

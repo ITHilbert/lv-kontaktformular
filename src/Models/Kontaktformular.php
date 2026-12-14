@@ -63,8 +63,11 @@ class Kontaktformular extends Model
      */
     protected function performInsert(Builder $query): bool
     {
-        return $this->getConnection()->transaction(function () use ($query): bool {
-            if (! isset($this->attributes['nummer'])) {
+        // Vor der Transaktion merken: Eine Wiederholung nach Deadlock muss die Nummer neu vergeben.
+        $nummerVorgegeben = isset($this->attributes['nummer']);
+
+        return $this->getConnection()->transaction(function () use ($query, $nummerVorgegeben): bool {
+            if (! $nummerVorgegeben) {
                 $this->nummer = $this->naechsteNummer();
             }
 

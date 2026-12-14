@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ITHilbert\Kontaktformular\Tests\Feature;
 
+use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Log;
@@ -350,7 +351,7 @@ final class AnfrageBccTest extends TestCase
 
         Exceptions::assertNothingReported();
 
-        /** @var \Illuminate\Mail\Transport\ArrayTransport $transport */
+        /** @var ArrayTransport $transport */
         $transport = app('mailer')->getSymfonyTransport();
         $this->assertCount(1, $transport->messages());
         $email = $transport->messages()->first()->getOriginalMessage();

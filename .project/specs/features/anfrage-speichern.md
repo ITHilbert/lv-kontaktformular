@@ -12,7 +12,7 @@ Herkunft: Dashboard-Task #3508 (Restpunkte der alten Planungsliste, Punkte 1 und
 ### Randfälle
 - Wird `nummer` beim Anlegen ausdrücklich gesetzt → dieser Wert bleibt.
 - Erste Anfrage eines Jahres → Nummer 1.
-- Gleichzeitige Anfragen → die Nummer wird erst beim Einfügen vergeben, in einer Transaktion, die die Zeilen des Jahres per `lockForUpdate()` sperrt; eine zweite Anfrage wartet und liest danach die neue höchste Nummer. Bricht die Datenbank eine Transaktion wegen Deadlock ab, wird sie bis zu dreimal wiederholt.
+- Gleichzeitige Anfragen → die Nummer wird erst beim Einfügen vergeben, in einer Transaktion, die die Zeilen des Jahres per `lockForUpdate()` sperrt; eine zweite Anfrage wartet und liest danach die neue höchste Nummer. Bricht die Datenbank eine Transaktion wegen Deadlock ab, wird sie bis zu dreimal wiederholt; jede Wiederholung liest die höchste Nummer neu (Review 2026-12-14). Speichert eine App die Anfrage in ihrer eigenen Transaktion, wiederholt Laravel die innere nicht.
 
 ### Weitere Regeln
 - Kein Unique-Index auf (`jahr`, `nummer`): Bestehende Tabellen der Apps könnten schon doppelte Nummern haben, die Migration würde dort scheitern.
