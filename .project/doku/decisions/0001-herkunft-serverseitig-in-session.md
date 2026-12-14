@@ -13,4 +13,4 @@ Speichern auf dem Endgerät zur Attribution ist nicht technisch notwendig und br
 - Herkunft nur aus der Seite, auf der das Formular abgeschickt wird — verliert die `gclid` nach dem ersten Seitenwechsel (Ausgangsproblem).
 - Last Touch (Werte überschreiben) — die Auswertung braucht den Einstieg über die Anzeige.
 
-Spec: `.project/specs/features/anfrage-herkunft.md`, Dashboard-Task #85.
+Spec: `.project/features/anfrage-herkunft/spec.md`, Dashboard-Task #85.
