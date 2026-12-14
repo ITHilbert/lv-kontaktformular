@@ -1,6 +1,6 @@
 # Plan: anhaenge-disk
 
-Branch: `feature/anhaenge-disk` (Paket kontaktformular) · Spec: `spec.md` · Dashboard #119 · Spec selbst freigegeben (Nachtschicht 2026-10-31)
+Branch: `feature/anhaenge-disk` (Paket kontaktformular) · Spec: [`anhaenge-disk`](../../specs/features/anhaenge-disk.md) · Dashboard #119 · Spec selbst freigegeben (Nachtschicht 2026-10-31)
 
 ## Aufgaben
 - [x] T1 (AK1–AK6) test-writer (c5bfccf, 30 rot, 6 grün = Bestand AK5/ZIP-Randfall): Tests für Upload, Download, Löschen mit Disk-Root `storage/app/private` und `storage/app`, Einplanung im Scheduler — Tests: `tests/Feature/AnhaengeDiskTest.php`

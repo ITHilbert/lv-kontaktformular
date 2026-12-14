@@ -1,6 +1,6 @@
 # Plan: anfrage-website-feld
 
-Branch: `feature/anfrage-website-feld` (Paket-Repo kontaktformular) · Spec: `spec.md` · Dashboard-Task #1312
+Branch: `feature/anfrage-website-feld` (Paket-Repo kontaktformular) · Spec: [`anfrage-website-feld`](../../specs/features/anfrage-website-feld.md) · Dashboard-Task #1312
 Spec und Plan selbst freigegeben (automode 2026-11-16-1519).
 
 ## Aufgaben

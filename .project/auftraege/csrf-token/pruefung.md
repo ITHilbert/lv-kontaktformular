@@ -1,6 +1,6 @@
 # Prüfung: csrf-token (kontaktformular, Dashboard #120) — 2026-10-31
 
-Geprüft im Review-Platz `/home/joerg/projekte/.worktrees/packages_dev/reviewer`, Host `fix/csrf-token` (40c74ac, nur Submodul-Zeiger), Paket kontaktformular `b05e557` (Basis `5e162f3`, Commits 32c6017..b05e557). Server http://127.0.0.1:8102 (cwd `reviewer/public`). Spec: `packages/kontaktformular/.project/features/csrf-token/spec.md`. Keine `abdeckung.md` vorhanden.
+Geprüft im Review-Platz `/home/joerg/projekte/.worktrees/packages_dev/reviewer`, Host `fix/csrf-token` (40c74ac, nur Submodul-Zeiger), Paket kontaktformular `b05e557` (Basis `5e162f3`, Commits 32c6017..b05e557). Server http://127.0.0.1:8102 (cwd `reviewer/public`). Spec: `packages/kontaktformular/.project/features/csrf-token/spec.md` (heute `.project/specs/features/csrf-token.md`). Keine `abdeckung.md` vorhanden.
 
 Browser-Nachweise: eigene Headless-Chrome-Instanz (`--remote-debugging-port=0`, Profil im Scratchpad), CDP-Mitschnitt der Netzwerk-Requests. Die Komponente ist im Host nicht gebündelt; die Sonde lädt deshalb den unveränderten Quelltext aus `kontaktformular.vue` (Vorlage + Script) und `tokenAuffrischen.mjs` mit Vue 2.7.16 (`node_modules/vue/dist/vue.min.js`) in eine Seite der Herkunft `127.0.0.1:8102` (`/danke-formular`), `<meta name="csrf-token" content="altes-token">`. Formular-`action` = `/sonde-ziel`, `target` = iframe, damit kein echter `POST /anfrage` (SMTP/Mailtrap, DB) ausgelöst wird und der JS-Zustand für Randfall 3 erhalten bleibt.
 

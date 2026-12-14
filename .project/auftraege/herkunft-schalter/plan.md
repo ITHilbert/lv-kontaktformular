@@ -1,6 +1,6 @@
 # Plan: herkunft-schalter (Dashboard #110)
 
-Branch: `fix/herkunft-schalter` (Paket kontaktformular, von `main`) · Spec: `spec.md` · Spec selbst freigegeben (Nachtschicht 2026-10-31)
+Branch: `fix/herkunft-schalter` (Paket kontaktformular, von `main`) · Spec: [`herkunft-schalter`](../../specs/features/herkunft-schalter.md) · Spec selbst freigegeben (Nachtschicht 2026-10-31)
 
 ## Aufgaben
 - [x] T1 (AK1–AK6) test-writer (33 Tests, 30 rot: Schlüssel `herkunft_erfassen` fehlt / Schalter-Gegenprobe null, Controller übernimmt Session-Herkunft; AK5 nur Regressionsschutz): Tests Schalter an/aus, Middleware-Gruppen (Router und später aufgelöster Kernel), Session, Spalte, Mail — Tests: `tests/Feature/HerkunftSchalterTest.php`

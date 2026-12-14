@@ -1,6 +1,6 @@
 # Plan: Kurze Nachricht nicht still verwerfen (#2898)
 
-Spec: [anfrage-website-feld](../anfrage-website-feld/spec.md) AK7, AK9 (geändert), AK15–AK17 (neu).
+Spec: [anfrage-website-feld](../../specs/features/anfrage-website-feld.md) AK7, AK9 (geändert), AK15–AK17 (neu).
 
 Stand: Code, README, CHANGELOG fertig; nächster Schritt pruefen, abschliessen, Tag 2.4.3.
 Bestehende Tests: tests/Feature/AnfrageWebsiteFeldTest.php, tests/Feature/KontaktformularTest.php, tests/Feature/AnfrageBccTest.php, tests/Feature/AnfrageNachrichtRandTest.php, tests/Feature/PlainMailEntitiesTest.php

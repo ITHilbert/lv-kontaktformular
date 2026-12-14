@@ -1,6 +1,6 @@
 # Plan: loeschfrist
 
-Branch: `feature/loeschfrist` · Spec: `spec.md`
+Branch: `feature/loeschfrist` · Spec: [`loeschfrist`](../../specs/features/loeschfrist.md)
 
 ## Aufgaben
 - [x] T1 (AK1–AK4) test-writer: `tests/Feature/LoeschfristTest.php` (22fd08a, Korrektur 2d931fd), rot nachgewiesen: 18 rot

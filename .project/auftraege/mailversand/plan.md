@@ -1,6 +1,6 @@
 # Plan: mailversand (Dashboard #316)
 
-Branch: `fix/mailversand` (Paket kontaktformular, von `main`), Host `fix/kontaktformular-mailversand` · Spec: `spec.md` · Spec selbst freigegeben (Nachtschicht 2026-11-02)
+Branch: `fix/mailversand` (Paket kontaktformular, von `main`), Host `fix/kontaktformular-mailversand` · Spec: [`mailversand`](../../specs/features/mailversand.md) · Spec selbst freigegeben (Nachtschicht 2026-11-02)
 
 ## Aufgaben
 - [x] T1 (AK1–AK5) test-writer (43525e7, 14 rot „Expected 30x but received 500“, grünbar 17/17): Versandfehler (TransportException, RfcComplianceException) → Danke-Seite, einmal gespeichert, gemeldet mit id/nummer; ohne Fehler unverändert — Tests: `tests/Feature/MailversandFehlerTest.php`

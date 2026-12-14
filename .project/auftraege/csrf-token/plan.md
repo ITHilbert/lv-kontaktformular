@@ -1,6 +1,6 @@
 # Plan: csrf-token (Dashboard #120)
 
-Branch: `fix/csrf-token` (Paket kontaktformular, von `main`) · Spec: `spec.md` · Spec selbst freigegeben (Nachtschicht 2026-10-31)
+Branch: `fix/csrf-token` (Paket kontaktformular, von `main`) · Spec: [`csrf-token`](../../specs/features/csrf-token.md) · Spec selbst freigegeben (Nachtschicht 2026-10-31)
 
 ## Aufgaben
 - [x] T1 (AK1, AK2, AK5) test-writer (12 rot: Route 404/fehlt; mit Stub-Route alle grün, CSRF im Test scharf): Feature-Tests Token-Route, Absenden mit frischem/altem Token, 419 ohne Sitzung — Tests: `tests/Feature/CsrfTokenRouteTest.php`

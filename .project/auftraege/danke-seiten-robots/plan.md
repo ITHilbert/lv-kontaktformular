@@ -1,6 +1,6 @@
 # Plan: danke-seiten-robots
 
-Branch: `fix/danke-seiten-robots` · Spec: `spec.md`
+Branch: `fix/danke-seiten-robots` · Spec: [`danke-seiten-robots`](../../specs/features/danke-seiten-robots.md)
 
 ## Aufgaben
 - [x] T1 (AK1, Randfall 1) test-writer — Regressions-Test — Tests: `tests/Feature/DankeSeitenRobotsTest.php`

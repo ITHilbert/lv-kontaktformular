@@ -1,6 +1,6 @@
 # Plan: webmcp-formular
 
-Branch: `feature/webmcp-formular` (Paket-Repo kontaktformular) · Spec: `spec.md` · Dashboard-Task #1425
+Branch: `feature/webmcp-formular` (Paket-Repo kontaktformular) · Spec: [`webmcp-formular`](../../specs/features/webmcp-formular.md) · Dashboard-Task #1425
 Spec und Plan selbst freigegeben (automode 2026-11-17-0939).
 
 ## Aufgaben

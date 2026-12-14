@@ -1,6 +1,6 @@
 # Plan: anfrage-bcc
 
-Branch: `feature/anfrage-bcc` · Spec: `spec.md` · Dashboard-Task #84
+Branch: `feature/anfrage-bcc` · Spec: [`anfrage-bcc`](../../specs/features/anfrage-bcc.md) · Dashboard-Task #84
 
 ## Aufgaben
 - [x] T1 (AK1–AK3, Randfälle 1–3) test-writer — Tests: `tests/Feature/AnfrageBccTest.php`
