@@ -8,8 +8,8 @@ Tabelle `kontaktformular`. Angelegt durch `2023_08_15_143636_create_kontaktformu
 |---|---|---|---|---|
 | `id` | bigint unsigned | nein | auto | Primärschlüssel |
 | `jahr` | integer | nein | – | Wird im Model auf das aktuelle Jahr gesetzt. |
-| `nummer` | integer | nein | – | Laufnummer pro Jahr, im Model als `max(nummer) + 1` für `jahr` ermittelt. |
-| `url` | string | nein | – | Seitenadresse ohne `gclid`, `gbraid`, `wbraid`. |
+| `nummer` | integer | nein | – | Laufnummer pro Jahr, im Model beim Einfügen als `max(nummer) + 1` für `jahr` ermittelt (Transaktion mit `lockForUpdate`). |
+| `url` | text | nein | – | Seitenadresse ohne `gclid`, `gbraid`, `wbraid`; bis 2048 Zeichen (Validierung `site`). Migration `2026_12_14_120000` (vorher `string`, 255). |
 | `herkunft` | json | ja | `null` | Erfasste Herkunft, z. B. `{"gclid":"…","utm_source":"google","einstieg":"/excel-programmierer","referrer":"google.com"}`. Migration `2026_10_26_120000`, Position nach `url`. |
 | `name` | string | nein | – | |
 | `email` | string | nein | – | |
@@ -27,7 +27,6 @@ Tabelle `kontaktformular`. Angelegt durch `2023_08_15_143636_create_kontaktformu
 ## Indizes und Besonderheiten
 
 - Außer dem Primärschlüssel gibt es keine Indizes. Es gibt keinen Unique-Index auf `(jahr, nummer)`.
-- `nummer` wird per `max + 1` ermittelt und nicht über eine Datenbanksequenz. Parallele Anfragen können dieselbe Nummer erhalten.
-- `url` ist `string` (Standard 255 Zeichen), die Validierung von `site` erlaubt aber bis 2048 Zeichen. Längere Adressen führen bei striktem SQL-Modus zu einem Fehler beim Speichern.
+- `nummer` wird per `max + 1` ermittelt, erst beim Einfügen und in einer Transaktion mit `lockForUpdate` ([anfrage-speichern](../specs/features/anfrage-speichern.md)); parallele Anfragen warten aufeinander. Bewusst kein Unique-Index: Bestandstabellen der Apps könnten doppelte Nummern haben.
 - `herkunft` wird nicht nachträglich für bestehende Anfragen befüllt.
 - `herkunft` bleibt `null`, solange `kontaktformular.herkunft_erfassen` aus ist (auch bei einer Session mit Eintrag aus der Zeit davor).

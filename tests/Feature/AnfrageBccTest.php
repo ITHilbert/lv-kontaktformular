@@ -360,10 +360,12 @@ final class AnfrageBccTest extends TestCase
 
         /** @var TestHandler $handler */
         $handler = Log::channel('bcctest')->getLogger()->getHandlers()[0];
-        $this->assertTrue(
-            $handler->hasWarningThatContains('kaputt@@example'),
-            'Warnung nennt die verworfene Adresse'
+        $warnungen = array_filter(
+            $handler->getRecords(),
+            fn ($eintrag): bool => $eintrag->level->name === 'Warning'
+                && str_contains($eintrag->message.' '.json_encode($eintrag->context), 'kaputt@@example')
         );
+        $this->assertNotEmpty($warnungen, 'Warnung nennt die verworfene Adresse');
     }
 
     public function test_ak5_readme_nennt_das_verwerfen_ungueltiger_bcc_adressen(): void

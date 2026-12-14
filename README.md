@@ -47,7 +47,7 @@ return [
 - Hosts, die die Komponente in ihr Bundle bauen, müssen **neu bauen**; veröffentlichte Mail-Views müssen neu veröffentlicht werden.
 - Datenschutz: Die Website-Adresse ist eine zusätzlich erhobene personenbezogene Angabe – die Datenschutzerklärung des Projekts bei Aktivierung prüfen und ergänzen.
 
-Schlägt der Mailversand an `mailTo`/`mailBcc` fehl (z. B. SMTP-Fehler, ungültige BCC-Adresse), hält das den Besucher nicht auf: Er sieht die Danke-Seite, der Fehler wird gemeldet (Log, mit id und Nummer der Anfrage) und die Anfrage bleibt gespeichert.
+Schlägt der Mailversand an `mailTo`/`mailBcc` fehl (z. B. SMTP-Fehler, ungültige `mailTo`-Adresse), hält das den Besucher nicht auf: Er sieht die Danke-Seite, der Fehler wird gemeldet (Log, mit id und Nummer der Anfrage) und die Anfrage bleibt gespeichert.
 
 ### Kopie an das Lead-Postfach (`mailBcc`)
 
@@ -56,6 +56,7 @@ Schlägt der Mailversand an `mailTo`/`mailBcc` fehl (z. B. SMTP-Fehler, ungülti
 - Eine Adresse: `KONTAKTFORMULAR_MAIL_BCC=marketing@it-entwickler-hilbert.de`
 - Mehrere Adressen: durch Komma getrennt (`a@x.de, b@y.de`); Leerzeichen und leere Teile werden ignoriert. In der veröffentlichten Config ist auch ein Array möglich (`['a@x.de', 'b@y.de']`).
 - Leer oder nicht gesetzt: keine Kopie.
+- Ungültige Adressen werden verworfen und als Warnung ins Log geschrieben; die Mail an `mailTo` und an die gültigen Adressen geht trotzdem raus.
 
 ## Herkunft der Anfrage (Google Ads / UTM)
 

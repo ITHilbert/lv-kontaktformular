@@ -2,6 +2,14 @@
 
 Ältere Versionen: siehe Git-Tags und Commit-Historie.
 
+## 2.4.4 — 2026-12-14
+### Behoben
+- Gleichzeitige Anfragen konnten dieselbe `nummer` bekommen. Die Nummer wird jetzt erst beim Einfügen vergeben, in einer Transaktion mit `lockForUpdate()` (bis zu 3 Versuche bei Deadlock). Eine ausdrücklich gesetzte `nummer` bleibt. `nummer` ist vor dem Speichern nicht mehr gesetzt (#3508).
+- Seitenadressen (`site`) über 255 Zeichen scheiterten im strikten SQL-Modus beim Speichern. Neue Migration `2026_12_14_120000`: Spalte `url` wird `text` (Validierung erlaubt weiter bis 2048 Zeichen).
+- Eine ungültige Adresse in `mailBcc` verhinderte die ganze Mail, auch an `mailTo`. Ungültige BCC-Adressen werden jetzt verworfen und als Warnung geloggt.
+
+Hosts: `php artisan migrate` ausführen.
+
 ## 2.4.3 — 2026-12-05
 ### Behoben
 - Eine kurze Nachricht (z. B. „Hallo“) ging still verloren: Weiterleitung auf die Bot-Danke-Seite, kein Datensatz, keine Mail, der Besucher sah trotzdem „Danke“ (#2898).
