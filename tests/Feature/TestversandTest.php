@@ -161,6 +161,48 @@ final class TestversandTest extends TestCase
         $this->assertStringStartsWith('Anfrage von X', $mail->subject);
     }
 
+    public function test_ak9_meldung_ohne_bcc_wenn_mail_bcc_leer(): void
+    {
+        config()->set('kontaktformular.mailBcc', '');
+        Mail::fake();
+
+        $this->artisan('kontaktformular:testversand')
+            ->doesntExpectOutputToContain('BCC')
+            ->assertExitCode(0);
+    }
+
+    public function test_ak9_meldung_nennt_tatsaechliche_bcc_adresse(): void
+    {
+        Mail::fake();
+
+        $this->artisan('kontaktformular:testversand')
+            ->expectsOutputToContain('lead@example.com')
+            ->assertExitCode(0);
+    }
+
+    public function test_ak10_leeres_an_ergibt_fehler_und_keine_mail(): void
+    {
+        Mail::fake();
+
+        $this->artisan('kontaktformular:testversand --an=')->assertExitCode(1);
+
+        Mail::assertNothingSent();
+    }
+
+    public function test_ak11_nummer_zeigt_test(): void
+    {
+        Mail::fake();
+
+        $this->artisan('kontaktformular:testversand')->assertExitCode(0);
+
+        $mail = $this->einzigeMail();
+        $text = view('kontaktformular::mail.anfrage_plain', $mail->buildViewData())->render();
+        $this->assertStringContainsString('Nummer: TEST', $text);
+
+        $html = view('kontaktformular::mail.anfrage', $mail->buildViewData())->render();
+        $this->assertMatchesRegularExpression('#<b>Nummer:</b></td>\s*<td>TEST</td>#', $html);
+    }
+
     public function test_ak8_readme_beschreibt_testversand(): void
     {
         $readme = (string) file_get_contents(__DIR__.'/../../README.md');

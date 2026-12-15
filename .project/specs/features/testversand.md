@@ -12,6 +12,7 @@ Herkunft: Dashboard-Task #3676.
 ### Randfälle
 - `--an=<adresse>` → Mail nur an diese Adresse, ohne BCC aus `mailBcc`.
 - `--an` mit ungültiger Adresse → Fehlermeldung, keine Mail, Exit-Code ungleich 0.
+- `--an=` ohne Wert → wie ungültige Adresse (kein stiller Rückfall auf `mailTo`). *Ergänzt 2026-12-15, #3686.*
 - Versand wirft eine Ausnahme (SMTP, ungültige `mailTo`) → Fehlermeldung mit Text der Ausnahme, Exit-Code ungleich 0 (anders als im Formular: der Testversand soll Versandfehler zeigen).
 
 ### Weitere Regeln
@@ -26,6 +27,9 @@ Herkunft: Dashboard-Task #3676.
 - **AK5 — Andere Adresse:** Wenn der Befehl mit `--an=test@example.org` läuft — Dann geht die Mail nur an `test@example.org`, ohne BCC; ungültige Adresse → keine Mail, Exit-Code ungleich 0.
 - **AK6 — Versandfehler sichtbar:** Gegeben ein Mailer, der eine Ausnahme wirft — Dann gibt der Befehl eine Fehlermeldung aus und endet mit Exit-Code ungleich 0.
 - **AK7 — Echte Anfragen unverändert:** Eine Anfrage über das Formular hat weiter keinen Marker `[TEST]` im Betreff.
+- **AK9 — Meldung nennt echtes BCC:** Gegeben `mailBcc` leer — Wenn der Befehl ohne `--an` läuft — Dann erwähnt die Erfolgsmeldung kein BCC; gegeben `mailBcc` = `lead@example.com` — Dann nennt die Meldung `lead@example.com`. *(#3686)*
+- **AK10 — Leeres `--an=`:** Wenn der Befehl mit `--an=` läuft — Dann keine Mail, Fehlermeldung, Exit-Code ungleich 0. *(#3686)*
+- **AK11 — Nummer im Test:** Dann zeigen HTML- und Text-Teil bei „Nummer:“ den Wert `TEST` statt einer leeren Zeile. *(#3686)*
 - **AK8 — README:** Die README beschreibt den Befehl im Abschnitt „Command“ samt Hinweis „Formular nach Deploy nur per Testversand prüfen“.
 
 ## Offene Punkte

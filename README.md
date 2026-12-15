@@ -158,6 +158,7 @@ php artisan kontaktformular:testversand --an=ich@example.org  # nur an diese Adr
 - Betreff beginnt mit `[TEST] ` (z. B. `[TEST] Anfrage von Excel-Programmierer.com`); daran erkennt das Lead-Skript (`ads-warehouse`) den Test und zählt ihn nicht.
 - Erste Zeile im HTML- und Text-Teil: „TEST – Testversand nach Deploy, keine echte Anfrage.“ (Projekte mit veröffentlichten Mail-Views bekommen nur den Betreff-Marker.)
 - Die Testanfrage wird nicht gespeichert, es entsteht kein Conversion-Ereignis (keine Seite, kein dataLayer).
+- Die Meldung nennt Empfänger und tatsächliche BCC-Adressen; `--an=` ohne Wert ist ein Fehler. In der Mail steht bei „Nummer:“ `TEST`.
 - Versandfehler (SMTP, ungültige Adresse) gibt der Befehl aus und endet mit Exit-Code 1 – anders als das Formular, das den Fehler nur loggt.
 - Einen Test-Schalter über Formularfelder (z. B. Name „TEST“) gibt es bewusst nicht.
 

@@ -2,7 +2,7 @@
 TEST – Testversand nach Deploy, keine echte Anfrage.
 @endif
 Kontaktformular
-Nummer: {!! $kontakt->nummer !!}
+Nummer: {!! ($testversand ?? false) ? 'TEST' : $kontakt->nummer !!}
 Name: {!! $kontakt->name !!}
 E-Mail: {!! $kontakt->email !!}
 @if(!empty($kontakt->telefon))
