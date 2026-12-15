@@ -146,6 +146,21 @@ Löscht zuerst die Anfragen nach der Anfragenfrist, danach die Anhänge nach der
 
 **Scheduler:** Das Paket plant den Command täglich selbst ein. Mit `KONTAKTFORMULAR_LOESCHEN_EINPLANEN=false` (auch `0`, `off`) entfällt die Einplanung. Plant ein Projekt ihn zusätzlich selbst ein, ist die doppelte Ausführung harmlos.
 
+### Testversand nach dem Deploy
+
+**Formular nach Deploy nur per Testversand prüfen** – nicht über das öffentliche Formular, sonst zählt die Mail im Lead-Postfach als echte Anfrage.
+
+```bash
+php artisan kontaktformular:testversand                     # an mailTo, BCC laut mailBcc
+php artisan kontaktformular:testversand --an=ich@example.org  # nur an diese Adresse, ohne BCC
+```
+
+- Betreff beginnt mit `[TEST] ` (z. B. `[TEST] Anfrage von Excel-Programmierer.com`); daran erkennt das Lead-Skript (`ads-warehouse`) den Test und zählt ihn nicht.
+- Erste Zeile im HTML- und Text-Teil: „TEST – Testversand nach Deploy, keine echte Anfrage.“ (Projekte mit veröffentlichten Mail-Views bekommen nur den Betreff-Marker.)
+- Die Testanfrage wird nicht gespeichert, es entsteht kein Conversion-Ereignis (keine Seite, kein dataLayer).
+- Versandfehler (SMTP, ungültige Adresse) gibt der Befehl aus und endet mit Exit-Code 1 – anders als das Formular, das den Fehler nur loggt.
+- Einen Test-Schalter über Formularfelder (z. B. Name „TEST“) gibt es bewusst nicht.
+
 ## Routen
 
 Alle in der Middleware-Gruppe `web`, ohne Präfix:

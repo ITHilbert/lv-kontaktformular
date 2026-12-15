@@ -1,4 +1,7 @@
 <html>
+@if($testversand ?? false)
+<p><b>TEST – Testversand nach Deploy, keine echte Anfrage.</b></p>
+@endif
 <h1>Kontaktformular</h1>
 <table>
     <tr>

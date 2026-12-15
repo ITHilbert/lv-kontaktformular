@@ -26,11 +26,17 @@ final class Anfrage extends Mailable
     /** @var array<string, string> Bezeichnung => Wert, in der Reihenfolge der Mail */
     public array $herkunftZeilen;
 
-    public function __construct(Kontaktformular $kontakt)
+    /** Testversand (`kontaktformular:testversand`): Betreff beginnt mit `[TEST] `, Hinweis in der ersten Zeile. */
+    public bool $testversand;
+
+    public function __construct(Kontaktformular $kontakt, bool $testversand = false)
     {
         $this->kontakt = $kontakt;
+        $this->testversand = $testversand;
         $this->fileUrl = $kontakt->getFileUrl();
-        $this->title = config('kontaktformular.subject').' ['.$kontakt->nummer.']';
+        $this->title = $testversand
+            ? '[TEST] '.config('kontaktformular.subject')
+            : config('kontaktformular.subject').' ['.$kontakt->nummer.']';
         $this->herkunftZeilen = $this->herkunftZeilen($kontakt);
 
         $bcc = $this->bccAdressen();

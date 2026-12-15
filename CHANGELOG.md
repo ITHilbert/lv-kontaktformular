@@ -2,6 +2,12 @@
 
 Ältere Versionen: siehe Git-Tags und Commit-Historie.
 
+## 2.5.0 — 2026-12-15
+### Neu
+- Befehl `php artisan kontaktformular:testversand` (Option `--an=<adresse>`): schickt nach einem Deploy eine Anfrage-Mail mit Betreff `[TEST] …` und Hinweis in der ersten Zeile, ohne sie zu speichern; Versandfehler enden mit Exit-Code 1 (#3676).
+
+Hosts brauchen keine Änderung. Formular nach Deploy nur noch per Testversand prüfen. Projekte mit veröffentlichten Mail-Views bekommen nur den Betreff-Marker.
+
 ## 2.4.5 — 2026-12-14
 ### Geändert
 - `kontaktformular:delete_old_files` lädt Anfragen in Blöcken (`lazyById`) statt alle auf einmal; Ergebnis unverändert (#3508).
