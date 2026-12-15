@@ -25,7 +25,7 @@ final class TestversandCommand extends Command
     public function handle(): int
     {
         $an = $this->option('an');
-        $an = is_string($an) && trim($an) !== '' ? trim($an) : null;
+        $an = is_string($an) ? trim($an) : null;
 
         if ($an !== null && ! $this->gueltigeAdresse($an)) {
             $this->error("Ungültige Adresse für --an: {$an}. Es wurde nichts gesendet.");
@@ -48,7 +48,9 @@ final class TestversandCommand extends Command
             return self::FAILURE;
         }
 
-        $this->info('Testversand gesendet an '.(is_string($empfaenger) ? $empfaenger : 'mailTo').($an === null ? ' (mit BCC laut mailBcc)' : '').'.');
+        $bcc = array_column($mail->bcc, 'address');
+        $this->info('Testversand gesendet an '.(is_string($empfaenger) ? $empfaenger : 'mailTo')
+            .($bcc === [] ? '' : ', BCC: '.implode(', ', $bcc)).'.');
 
         return self::SUCCESS;
     }

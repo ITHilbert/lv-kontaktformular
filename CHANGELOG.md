@@ -2,6 +2,12 @@
 
 Ältere Versionen: siehe Git-Tags und Commit-Historie.
 
+## 2.5.1 — 2026-12-15
+### Geändert
+- `kontaktformular:testversand`: Erfolgsmeldung nennt die tatsächlichen BCC-Adressen (keine BCC-Angabe bei leerem `mailBcc`); `--an=` ohne Wert ist ein Fehler statt stillem Rückfall auf `mailTo`; „Nummer:“ zeigt in der Testmail `TEST` (#3686).
+
+Hosts brauchen keine Änderung.
+
 ## 2.5.0 — 2026-12-15
 ### Neu
 - Befehl `php artisan kontaktformular:testversand` (Option `--an=<adresse>`): schickt nach einem Deploy eine Anfrage-Mail mit Betreff `[TEST] …` und Hinweis in der ersten Zeile, ohne sie zu speichern; Versandfehler enden mit Exit-Code 1 (#3676).

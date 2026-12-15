@@ -6,7 +6,7 @@
 <table>
     <tr>
         <td><b>Nummer:</b></td>
-        <td>{{ $kontakt->nummer }}</td>
+        <td>{{ ($testversand ?? false) ? 'TEST' : $kontakt->nummer }}</td>
     </tr>
     <tr>
         <td><b>Name:</b></td>
