@@ -29,6 +29,7 @@ class KontaktformularServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 Commands\KontaktformularCommand::class,
+                Commands\TestversandCommand::class,
             ]);
 
             $this->publishes([

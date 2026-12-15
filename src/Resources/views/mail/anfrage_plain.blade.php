@@ -1,3 +1,6 @@
+@if($testversand ?? false)
+TEST – Testversand nach Deploy, keine echte Anfrage.
+@endif
 Kontaktformular
 Nummer: {!! $kontakt->nummer !!}
 Name: {!! $kontakt->name !!}
