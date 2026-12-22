@@ -142,7 +142,7 @@ Anhänge liegen auf der Disk `KONTAKTFORMULAR_DISK` (Standard `local`) unter `ko
 php artisan kontaktformular:delete_old_files
 ```
 
-Löscht zuerst die Anfragen nach der Anfragenfrist, danach die Anhänge nach der Dateifrist, und gibt die Zahl gelöschter Anhänge und Anfragen aus. Eine bereits fehlende Anhang-Datei ist kein Fehler.
+Löscht zuerst die Anfragen nach der Anfragenfrist, danach die Anhänge nach der Dateifrist, und gibt die Zahl gelöschter Anhänge und Anfragen aus. Eine bereits fehlende Anhang-Datei ist kein Fehler. Lässt sich ein Anhang nicht löschen (z. B. fehlende Schreibrechte), bleiben Anfrage und Anhang für den nächsten Lauf stehen, der Fehler steht im Log, und der Command endet mit Exit-Code 1; die übrigen Anfragen werden bearbeitet.
 
 **Scheduler:** Das Paket plant den Command täglich selbst ein. Mit `KONTAKTFORMULAR_LOESCHEN_EINPLANEN=false` (auch `0`, `off`) entfällt die Einplanung. Plant ein Projekt ihn zusätzlich selbst ein, ist die doppelte Ausführung harmlos.
 

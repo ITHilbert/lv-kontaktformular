@@ -14,4 +14,4 @@ Regeln und Kriterien stehen in den Specs unter `.project/specs/features/`; hier 
 Link aus der Mail (`kontaktformular/file/{hash}/{name}/{id}`): Hash und Name müssen zur Anfrage passen (sonst 404), Datei fehlt → 410, sonst Download und `file_downloaded_at`.
 
 ## Löschlauf
-`kontaktformular:delete_old_files` (täglich im Scheduler der App): löscht Anfragen nach der Anfragenfrist samt Anhang und danach Anhänge nach der Dateifrist (`file_deleted_at`), meldet die Zahlen ([loeschfrist](../specs/features/loeschfrist.md)).
+`kontaktformular:delete_old_files` (täglich im Scheduler der App): löscht Anfragen nach der Anfragenfrist samt Anhang und danach Anhänge nach der Dateifrist (`file_deleted_at`), meldet die Zahlen. Nicht löschbare Anhänge bleiben samt Anfrage für den nächsten Lauf stehen, mit Log-Eintrag und Exit-Code 1 ([loeschfrist](../specs/features/loeschfrist.md)).

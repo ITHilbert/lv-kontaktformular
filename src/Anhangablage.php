@@ -7,6 +7,8 @@ namespace ITHilbert\Kontaktformular;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use ITHilbert\Kontaktformular\Exceptions\AnhangNichtGeloescht;
+use Throwable;
 use ZipArchive;
 
 /**
@@ -60,8 +62,23 @@ final class Anhangablage
         return $this->disk()->path($this->zipPfad($hash));
     }
 
+    /**
+     * Löscht den Anhang; eine schon fehlende Datei gilt als gelöscht.
+     *
+     * @throws AnhangNichtGeloescht wenn die Datei liegen bleibt, unabhängig von der Disk-Einstellung `throw`
+     */
     public function loeschen(string $hash): void
     {
-        $this->disk()->delete($this->zipPfad($hash));
+        $pfad = $this->zipPfad($hash);
+
+        try {
+            $geloescht = $this->disk()->delete($pfad);
+        } catch (Throwable $e) {
+            throw AnhangNichtGeloescht::fuer($pfad, $e);
+        }
+
+        if (! $geloescht) {
+            throw AnhangNichtGeloescht::fuer($pfad);
+        }
     }
 }
