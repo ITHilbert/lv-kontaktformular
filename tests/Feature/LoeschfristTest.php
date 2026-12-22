@@ -6,6 +6,7 @@ namespace ITHilbert\Kontaktformular\Tests\Feature;
 
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use ITHilbert\Kontaktformular\Models\Kontaktformular;
@@ -391,5 +392,120 @@ final class LoeschfristTest extends TestCase
 
         $this->assertSame(210, Kontaktformular::whereNotNull('file_deleted_at')->count());
         $this->assertSame(210, Kontaktformular::count());
+    }
+
+    /** Ein Verzeichnis am Pfad der ZIP-Datei: `unlink` scheitert, auch wenn der Test als root läuft. */
+    private function anfrageMitUnloeschbaremAnhang(int $alterInTagen, string $hash): Kontaktformular
+    {
+        $anfrage = $this->anfrage($alterInTagen, $hash, false);
+        File::makeDirectory($this->dateiPfad($hash));
+
+        return $anfrage;
+    }
+
+    /** @return array<string, array{bool}> */
+    public static function diskMitUndOhneAusnahme(): array
+    {
+        return ['Disk liefert false' => [false], 'Disk wirft (throw)' => [true]];
+    }
+
+    // AK7
+    #[DataProvider('diskMitUndOhneAusnahme')]
+    public function test_nicht_loeschbarer_anhang_gilt_nicht_als_geloescht_und_der_rest_laeuft_weiter(bool $wirft): void
+    {
+        config()->set('filesystems.disks.local.throw', $wirft);
+        Storage::forgetDisk('local');
+        Log::spy();
+        $fest = $this->anfrageMitUnloeschbaremAnhang(40, 'hash-fest');
+        $normal = $this->anfrage(40, 'hash-normal');
+
+        $this->artisan('kontaktformular:delete_old_files')
+            ->expectsOutputToContain('Gelöschte Anhänge: 1')
+            ->assertExitCode(1);
+
+        $this->assertNull($fest->fresh()->file_deleted_at);
+        $this->assertNotNull($normal->fresh()->file_deleted_at);
+        $this->assertFileDoesNotExist($this->dateiPfad('hash-normal'));
+        $this->assertEinFehlerImLog($fest, 'hash-fest');
+    }
+
+    // AK7
+    #[DataProvider('diskMitUndOhneAusnahme')]
+    public function test_nicht_loeschbarer_anhang_haelt_die_anfrage_und_der_rest_laeuft_weiter(bool $wirft): void
+    {
+        config()->set('filesystems.disks.local.throw', $wirft);
+        Storage::forgetDisk('local');
+        config()->set('kontaktformular.anfragen_loeschen_nach_tagen', 60);
+        Log::spy();
+        $fest = $this->anfrageMitUnloeschbaremAnhang(90, 'hash-fest');
+        $normal = $this->anfrage(90, 'hash-normal');
+
+        $this->artisan('kontaktformular:delete_old_files')
+            ->expectsOutputToContain('Gelöschte Anhänge: 1')
+            ->expectsOutputToContain('Gelöschte Anfragen: 1')
+            ->assertExitCode(1);
+
+        $this->assertDatabaseHas('kontaktformular', ['id' => $fest->id, 'file_deleted_at' => null]);
+        $this->assertDatabaseMissing('kontaktformular', ['id' => $normal->id]);
+        // Beide Fristen treffen dieselbe Anfrage: trotzdem nur ein Eintrag.
+        $this->assertEinFehlerImLog($fest, 'hash-fest');
+    }
+
+    /** @return array<string, array{string, ?int}> */
+    public static function nichtBetretbareOrdner(): array
+    {
+        return [
+            'Anhang-Ordner, nur Dateifrist' => ['app/private/kontaktformular', null],
+            'Anhang-Ordner, mit Anfragenfrist' => ['app/private/kontaktformular', 35],
+            'Ordner darüber' => ['app/private', null],
+        ];
+    }
+
+    // AK7: Ohne Zugriffsrecht auf den Ordner sieht die vorhandene Datei für PHP aus wie eine fehlende.
+    #[DataProvider('nichtBetretbareOrdner')]
+    public function test_nicht_betretbarer_ordner_gilt_nicht_als_fehlende_datei(string $ordner, ?int $anfragenfrist): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('root darf jeden Ordner betreten.');
+        }
+
+        config()->set('kontaktformular.anfragen_loeschen_nach_tagen', $anfragenfrist);
+        $anfrage = $this->anfrage(40, 'hash-fest');
+        chmod($this->tempStoragePath.'/'.$ordner, 0600);
+
+        try {
+            $this->artisan('kontaktformular:delete_old_files')
+                ->expectsOutputToContain('Gelöschte Anhänge: 0')
+                ->assertExitCode(1);
+        } finally {
+            chmod($this->tempStoragePath.'/'.$ordner, 0755);
+        }
+
+        $this->assertFileExists($this->dateiPfad('hash-fest'));
+        $this->assertDatabaseHas('kontaktformular', ['id' => $anfrage->id, 'file_deleted_at' => null]);
+    }
+
+    // AK7
+    public function test_naechster_lauf_versucht_es_erneut(): void
+    {
+        $anfrage = $this->anfrageMitUnloeschbaremAnhang(40, 'hash-fest');
+        $this->artisan('kontaktformular:delete_old_files')->assertExitCode(1);
+
+        File::deleteDirectory($this->dateiPfad('hash-fest'));
+        file_put_contents($this->dateiPfad('hash-fest'), 'zip-inhalt');
+
+        $this->artisan('kontaktformular:delete_old_files')->assertExitCode(0);
+
+        $this->assertFileDoesNotExist($this->dateiPfad('hash-fest'));
+        $this->assertNotNull($anfrage->fresh()->file_deleted_at);
+    }
+
+    private function assertEinFehlerImLog(Kontaktformular $anfrage, string $hash): void
+    {
+        Log::shouldHaveReceived('error')->once()->withArgs(
+            static fn (string $meldung, array $kontext): bool => $kontext['anfrage_id'] === $anfrage->id
+                && $kontext['pfad'] === 'kontaktformular/'.$hash.'.zip'
+                && ! str_contains($meldung.json_encode($kontext), 'anhang.pdf'),
+        );
     }
 }

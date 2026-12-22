@@ -7,6 +7,9 @@ namespace ITHilbert\Kontaktformular;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use ITHilbert\Kontaktformular\Exceptions\AnhangNichtGeloescht;
+use RuntimeException;
+use Throwable;
 use ZipArchive;
 
 /**
@@ -60,8 +63,44 @@ final class Anhangablage
         return $this->disk()->path($this->zipPfad($hash));
     }
 
+    /**
+     * Löscht den Anhang; eine schon fehlende Datei gilt als gelöscht.
+     *
+     * @throws AnhangNichtGeloescht wenn die Datei liegen bleibt, unabhängig von der Disk-Einstellung `throw`
+     */
     public function loeschen(string $hash): void
     {
-        $this->disk()->delete($this->zipPfad($hash));
+        $pfad = $this->zipPfad($hash);
+        $this->pruefeZugriff($pfad);
+
+        try {
+            $geloescht = $this->disk()->delete($pfad);
+        } catch (Throwable $e) {
+            throw AnhangNichtGeloescht::fuer($pfad, $e);
+        }
+
+        if (! $geloescht) {
+            throw AnhangNichtGeloescht::fuer($pfad);
+        }
+    }
+
+    /**
+     * Darf der Prozess einen Ordner auf dem Weg zur Datei nicht betreten, sieht eine vorhandene Datei aus wie eine fehlende,
+     * und die Disk meldet das Löschen als gelungen. Geprüft wird der tiefste sichtbare Ordner.
+     *
+     * @throws AnhangNichtGeloescht
+     */
+    private function pruefeZugriff(string $pfad): void
+    {
+        clearstatcache();
+        $ordner = dirname($this->disk()->path($pfad));
+
+        while (! is_dir($ordner) && dirname($ordner) !== $ordner) {
+            $ordner = dirname($ordner);
+        }
+
+        if (! is_executable($ordner)) {
+            throw AnhangNichtGeloescht::fuer($pfad, new RuntimeException("Kein Zugriff auf den Ordner {$ordner}."));
+        }
     }
 }

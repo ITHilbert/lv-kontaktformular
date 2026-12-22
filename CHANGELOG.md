@@ -2,6 +2,12 @@
 
 Ältere Versionen: siehe Git-Tags und Commit-Historie.
 
+## 2.5.2 — 2026-12-22
+### Behoben
+- `kontaktformular:delete_old_files`: Lässt sich ein Anhang nicht löschen, gilt er nicht mehr als gelöscht. `file_deleted_at` bleibt leer, die Anfrage bleibt bestehen, der nächste Lauf versucht es erneut. Der Fehler steht im Log, der Befehl endet mit Exit-Code 1, die übrigen Anfragen werden bearbeitet (#4536).
+
+Hosts brauchen keine Änderung. Anhänge, die frühere Versionen trotz Fehlschlag als gelöscht vermerkt haben, findet der Befehl erst mit der Anfragenfrist: bei Schreibproblemen in der Vergangenheit den Ordner `kontaktformular/` der Disk einmal prüfen.
+
 ## 2.5.1 — 2026-12-15
 ### Geändert
 - `kontaktformular:testversand`: Erfolgsmeldung nennt die tatsächlichen BCC-Adressen (keine BCC-Angabe bei leerem `mailBcc`); `--an=` ohne Wert ist ein Fehler statt stillem Rückfall auf `mailTo`; „Nummer:“ zeigt in der Testmail `TEST` (#3686).

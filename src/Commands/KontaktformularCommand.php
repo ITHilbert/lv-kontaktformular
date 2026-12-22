@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace ITHilbert\Kontaktformular\Commands;
 
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
 use ITHilbert\Kontaktformular\Anhangablage;
+use ITHilbert\Kontaktformular\Exceptions\AnhangNichtGeloescht;
 use ITHilbert\Kontaktformular\Models\Kontaktformular;
 
 final class KontaktformularCommand extends Command
@@ -33,16 +35,24 @@ final class KontaktformularCommand extends Command
 
         $anhaenge = 0;
         $anfragen = 0;
+        /** @var array<int, true> $gescheitert IDs, deren Anhang sich nicht löschen ließ; der nächste Lauf versucht es erneut */
+        $gescheitert = [];
 
         if (is_int($anfrageFrist)) {
             // lazyById: lädt in Blöcken nach id, auch bei großen Beständen ohne alles im Speicher
             $alte = Kontaktformular::where('created_at', '<', now()->subDays($anfrageFrist))->lazyById(200);
 
             foreach ($alte as $anfrage) {
-                if ($this->dateiLoeschen($anfrage)) {
-                    $anhaenge++;
+                $hatteAnhang = $anfrage->file_deleted_at === null && (string) $anfrage->file_hash !== '';
+
+                if (! $this->dateiLoeschen($anfrage)) {
+                    $gescheitert[$anfrage->id] = true;
+
+                    continue;
                 }
+
                 $anfrage->delete();
+                $anhaenge += $hatteAnhang ? 1 : 0;
                 $anfragen++;
             }
         }
@@ -53,7 +63,16 @@ final class KontaktformularCommand extends Command
             ->lazyById(200);
 
         foreach ($zuLoeschen as $anfrage) {
-            $this->dateiLoeschen($anfrage);
+            if (isset($gescheitert[$anfrage->id])) {
+                continue;
+            }
+
+            if (! $this->dateiLoeschen($anfrage)) {
+                $gescheitert[$anfrage->id] = true;
+
+                continue;
+            }
+
             $anfrage->file_deleted_at = now();
             $anfrage->save();
             $anhaenge++;
@@ -62,7 +81,11 @@ final class KontaktformularCommand extends Command
         $this->info("Gelöschte Anhänge: {$anhaenge}");
         $this->info("Gelöschte Anfragen: {$anfragen}");
 
-        return $anfrageFrist === false ? self::FAILURE : self::SUCCESS;
+        if ($gescheitert !== []) {
+            $this->error('Nicht löschbare Anhänge: '.count($gescheitert).'. Einzelheiten stehen im Log, der nächste Lauf versucht es erneut.');
+        }
+
+        return $anfrageFrist === false || $gescheitert !== [] ? self::FAILURE : self::SUCCESS;
     }
 
     /**
@@ -84,16 +107,26 @@ final class KontaktformularCommand extends Command
     }
 
     /**
-     * Entfernt die Anhang-Datei, falls vorhanden. Gibt zurück, ob ein Anhang betroffen war.
+     * Entfernt die Anhang-Datei, falls vorhanden. Gibt false zurück, wenn sie liegen bleibt (steht dann im Log).
      */
     private function dateiLoeschen(Kontaktformular $anfrage): bool
     {
         if ($anfrage->file_hash === null || $anfrage->file_hash === '') {
+            return true;
+        }
+
+        try {
+            (new Anhangablage)->loeschen($anfrage->file_hash);
+        } catch (AnhangNichtGeloescht $e) {
+            Log::error('kontaktformular: '.$e->getMessage(), [
+                'anfrage_id' => $anfrage->id,
+                'pfad' => $e->pfad,
+                'ursache' => $e->getPrevious()?->getMessage(),
+            ]);
+
             return false;
         }
 
-        (new Anhangablage)->loeschen($anfrage->file_hash);
-
-        return $anfrage->file_deleted_at === null;
+        return true;
     }
 }
