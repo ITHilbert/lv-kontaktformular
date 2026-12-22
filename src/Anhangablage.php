@@ -8,6 +8,7 @@ use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use ITHilbert\Kontaktformular\Exceptions\AnhangNichtGeloescht;
+use RuntimeException;
 use Throwable;
 use ZipArchive;
 
@@ -70,6 +71,7 @@ final class Anhangablage
     public function loeschen(string $hash): void
     {
         $pfad = $this->zipPfad($hash);
+        $this->pruefeZugriff($pfad);
 
         try {
             $geloescht = $this->disk()->delete($pfad);
@@ -79,6 +81,26 @@ final class Anhangablage
 
         if (! $geloescht) {
             throw AnhangNichtGeloescht::fuer($pfad);
+        }
+    }
+
+    /**
+     * Darf der Prozess einen Ordner auf dem Weg zur Datei nicht betreten, sieht eine vorhandene Datei aus wie eine fehlende,
+     * und die Disk meldet das Löschen als gelungen. Geprüft wird der tiefste sichtbare Ordner.
+     *
+     * @throws AnhangNichtGeloescht
+     */
+    private function pruefeZugriff(string $pfad): void
+    {
+        clearstatcache();
+        $ordner = dirname($this->disk()->path($pfad));
+
+        while (! is_dir($ordner) && dirname($ordner) !== $ordner) {
+            $ordner = dirname($ordner);
+        }
+
+        if (! is_executable($ordner)) {
+            throw AnhangNichtGeloescht::fuer($pfad, new RuntimeException("Kein Zugriff auf den Ordner {$ordner}."));
         }
     }
 }

@@ -451,6 +451,40 @@ final class LoeschfristTest extends TestCase
         $this->assertEinFehlerImLog($fest, 'hash-fest');
     }
 
+    /** @return array<string, array{string, ?int}> */
+    public static function nichtBetretbareOrdner(): array
+    {
+        return [
+            'Anhang-Ordner, nur Dateifrist' => ['app/private/kontaktformular', null],
+            'Anhang-Ordner, mit Anfragenfrist' => ['app/private/kontaktformular', 35],
+            'Ordner darüber' => ['app/private', null],
+        ];
+    }
+
+    // AK7: Ohne Zugriffsrecht auf den Ordner sieht die vorhandene Datei für PHP aus wie eine fehlende.
+    #[DataProvider('nichtBetretbareOrdner')]
+    public function test_nicht_betretbarer_ordner_gilt_nicht_als_fehlende_datei(string $ordner, ?int $anfragenfrist): void
+    {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            $this->markTestSkipped('root darf jeden Ordner betreten.');
+        }
+
+        config()->set('kontaktformular.anfragen_loeschen_nach_tagen', $anfragenfrist);
+        $anfrage = $this->anfrage(40, 'hash-fest');
+        chmod($this->tempStoragePath.'/'.$ordner, 0600);
+
+        try {
+            $this->artisan('kontaktformular:delete_old_files')
+                ->expectsOutputToContain('Gelöschte Anhänge: 0')
+                ->assertExitCode(1);
+        } finally {
+            chmod($this->tempStoragePath.'/'.$ordner, 0755);
+        }
+
+        $this->assertFileExists($this->dateiPfad('hash-fest'));
+        $this->assertDatabaseHas('kontaktformular', ['id' => $anfrage->id, 'file_deleted_at' => null]);
+    }
+
     // AK7
     public function test_naechster_lauf_versucht_es_erneut(): void
     {
